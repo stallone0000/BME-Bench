@@ -1,5 +1,7 @@
     def restore(self, record):
-        return infer(**record)
+        from threadpoolctl import threadpool_limits
+        with threadpool_limits(limits=1, user_api="blas"):
+            return infer(**record)
 
     def propagate(self, record, mean, state):
         return histories(mean, state)
@@ -74,82 +76,145 @@ def histories(mean, factor):
     return mean+np.concatenate((z,-z))
 
 
-def align(y, lead):
-    # Compare overlapping samples after projecting into the common source basis.
-    n = len(y)
-    q = y.reshape(n,4,16).transpose(1,0,2)
-    fields = lead.reshape(4,16,10)
-    recon = q @ np.linalg.solve(fields.transpose(0,2,1)@fields + 2*np.eye(10),
-                                fields.transpose(0,2,1)).transpose(0,2,1)
-    recon /= np.sqrt(1+np.sum(recon**2,axis=2,keepdims=True))
-    base = recon[0]
-    cost = []
-    for lag in range(-2,3):
-        score = (np.roll(base,-lag,axis=0)*recon).sum(2)
-        score[:,[0,1,-2,-1]] = 0
-        cost.append(score.reshape(4,-1,32).sum(2))
-    lag = np.argmax(cost,axis=0).T-2
-    lag[:,0] = 0
-    return lag
+def align(y, design, valid, u):
+    # Remove a bank-local nuisance direction before clock synchronization.
+    a = design.reshape(4,16,10)
+    a = a - u[...,None] * ((u[...,None]*a).sum(1)/(u*u).sum(1)[:,None])[:,None,:]
+    q = y - valid*u*((u*y).sum(-1)/np.maximum((valid*u*u).sum(-1),.1))[...,None]
+    p = np.linalg.solve(a.transpose(0,2,1)@a+2*np.eye(10),a.transpose(0,2,1))
+    r = (q.transpose(1,0,2) @ p.transpose(0,2,1)).reshape(4,-1,32,10)
+    r /= np.sqrt(1+(r*r).sum(-1,keepdims=True))
+    # Score all six pairwise agreements on a common interior.
+    grid = np.indices((5,5,5)).reshape(3,-1).T-2
+    grid = np.column_stack((np.zeros(125,int),grid))
+    score = np.zeros((r.shape[1],125))
+    for i in range(4):
+        for j in range(i):
+            cross = np.stack([(r[i,:,4:28]*r[j,:,4+k:28+k]).sum((1,2)) for k in range(-4,5)],1)
+            score += cross[:,grid[:,i]-grid[:,j]+4]
+    return grid[score.argmax(1)]
 
 
 def infer(y,lead,sd,ar,sigma,contact,montage):
     h,pi = contact[0],contact[1:]
     n = len(y)
-    ok = np.isfinite(y)
-    y = np.nan_to_num(y)
-    shifts = align(y,lead[0])
-    physical = prior(ar,sd)
-    # Start with stronger separation of fast sources and ocular deflections.
-    widened = np.convolve((sd[:,8] > 2*np.median(sd[:,8])).astype(float),
-                          np.ones(53),mode="same") > 0
-    initial_sd = sd.copy()
-    initial_sd[widened,5:8] *= .23
-    base = prior(ar,initial_sd)
+    valid = np.isfinite(y).reshape(n,4,16)
+    y = np.nan_to_num(y).reshape(n,4,16)
     fields = lead.transpose(1,0,2).copy()
     avg = pi @ fields
-    time = np.arange(n)[:,None]
+    base = prior(ar,sd)
     bank = np.arange(4)
-    def indices(lag):
-        return (time + lag.repeat(32,0)).clip(0,n-1)
-    def gather(signal,lag):
-        return signal.reshape(n,4,16,-1)[indices(lag),bank].reshape(n,64,-1)
-    def solve(design, weights):
-        outer = (design[...,None,:]*design[...,None]).reshape(4,-1,100)
-        gram = weights.reshape(n,4,-1).transpose(1,0,2) @ outer
-        rhs = (weights*y[...,None]).reshape(n,4,-1).transpose(1,0,2) @ design.reshape(4,-1,10)
-        packed = np.concatenate([gram,rhs],axis=-1)
+    time = np.arange(n)[:,None]
+    u = np.ones((4,16))
+    # Estimate the pickup topography from off-diagonal spatial covariance.
+    cov = y.transpose(1,2,0)@y.transpose(1,0,2)
+    mask = valid.astype(float).transpose(1,0,2)
+    cov /= np.maximum(mask.transpose(0,2,1)@mask,1)
+    for _ in range(4):
+        u = (cov@u[...,None])[...,0]
+        u /= np.maximum(u.mean(1,keepdims=True),1.)
+    u = np.clip(u,.25,1.9)
+    shifts = align(y,avg,valid,u)
+    gain = np.ones((n,4))
+    grid = np.array([.62,1.,1.46])[np.indices((3,)*4).reshape(4,-1).T]
+    log_grid = np.log(grid)
+    inverse = 1/grid
+    products = (inverse[:,None,:]*inverse[:,:,None]).reshape(-1,16)
+
+    def indices():
+        return (time + shifts.repeat(32,0)).clip(0,n-1)
+
+    def project(design,w):
+        # Per observed bank and row, profile out a free pickup amplitude.
+        mat = design.reshape(4,-1,10)
+        outer = (mat[...,None,:]*mat[...,None]).reshape(4,-1,100)
+        def mul(a,b):
+            return (a.reshape(n,4,-1).transpose(1,0,2)@b).transpose(1,0,2)
+        gram = mul(w,outer).reshape(n,4,10,10)
+        cross = mul(w*u[...,None],mat)
+        rhs = mul(w*y[...,None],mat)
+        wu = w.sum(-1)*u
+        norm = (wu*u).sum(-1)+.015
+        obs = (wu*y).sum(-1)/norm
+        gram -= cross[...,None,:]*(cross/norm[...,None])[...,None]
+        rhs -= cross*obs[...,None]
+        energy = (w.sum(-1)*y*y).sum(-1)-obs**2*norm
+        return gram,rhs,cross/norm[...,None],obs,energy
+
+    def fit():
+        packed = np.concatenate([G.reshape(n,4,100),b/gain[...,None]],-1)
         out = np.zeros((n,110))
-        for j,idx in enumerate(indices(shifts).T):
-            np.add.at(out,idx,packed[j])
+        for j,idx in enumerate(indices().T):
+            np.add.at(out,idx,packed[:,j])
         return smooth(base,out[:,:100].reshape(n,10,10),out[:,100:])
 
-    x,factor = solve(avg[:,None],ok[...,None]/sigma[0]**2)
-    logscale = np.log(sigma)
-    for it in range(10):
-        pred = (x @ fields.reshape(-1,10).T).reshape(n,64,-1)
-        err = (gather(pred,shifts)-y[...,None])/sigma
-        cost = (.5*err**2+logscale)*ok[...,None]
-        cost -= cost.min(axis=2,keepdims=True)
-        likelihood = np.exp(-np.minimum(cost/(3 if it<2 else 1), (1.2 if it<5 else 60)))
-        if it < 5:
-            # Withhold contact evidence during ocular transients until neighboring assignments stabilize.
-            likelihood[widened] = 1
-        prob = posterior(likelihood,h,pi)
-        if it in (0,2,5,8):
-            weights = ok[...,None]*prob/sigma**2
+    def profile(x,idx):
+        z = x[idx]
+        return ((z[...,None,:]@G)[...,0,:]*z).sum(-1), (z*b).sum(-1)
+
+    def packet(z):
+        return z.reshape(-1,32,4).sum(1)
+
+    G,b,cross,obs,energy = project(avg[:,None],valid[...,None]/1.8)
+    x,factor = fit()
+    for it in range(9):
+        if it in (2,6):
+            # Compare residual energies after elimination of the pickup.
             scores = []
             for lag in range(-2,3):
-                residual = np.roll(pred,-lag,axis=0)-y[...,None]
-                scores.append((weights*residual**2).reshape(-1,32,4,128).sum((1,3)))
-            shifts = np.argmin(scores,axis=0)-2
-            # Resolve consensus clock slips against the master bank.
-            shifts = np.clip(shifts-shifts[:,:1],-2,2)
-        if it == 6:
-            base = physical
-        # Reduce leverage of electrodes with uncertain spatial transfer.
-        field_error = err*sigma
-        diff = field_error-(prob*field_error).sum(2,keepdims=True)
-        variance = (prob*diff**2).sum(2,keepdims=True)
-        x,factor = solve(fields,ok[...,None]*prob/(sigma**2+variance))
-    return x[:,:8],prob[:,:,0].copy(),factor
+                a1,b1 = profile(x,(time+lag).clip(0,n-1))
+                scores.append(packet(a1-2*b1/gain))
+            proposed = np.argmin(scores,axis=0)-2
+            shifts = np.clip(proposed-proposed[:,:1],-2,2)
+        idx = indices()
+        aa,bb = profile(x,idx)
+        slope = np.clip(packet(bb)/np.maximum(packet(aa),1),.25,2.5)
+        logs = np.log(slope)
+        # On the shared interior, minimizing the spatial residual over
+        # sources gives a quadratic in the four reciprocal gains.
+        rows = (time-shifts.repeat(32,0)).clip(0,n-1).reshape(-1,32,4)[:,2:-2]
+        gg = G[rows,bank].sum(2)+.08*np.eye(10)
+        bb = b[rows,bank]
+        q = -(bb@np.linalg.solve(gg,bb.swapaxes(-1,-2))).sum(1)
+        q[:,bank,bank] += energy[rows,bank].sum(1)
+        cost = np.log(np.maximum(1.e-6,q.reshape(-1,16)@products.T))
+        cost += 2*log_grid.mean(1)
+        cost += (.3 if it<3 else .005)*(logs.mean(1,keepdims=True)-log_grid.mean(1))**2
+        if it >= 3:
+            # Ratio evidence alone cannot disambiguate an entire packet
+            # changing range. Exploit the input-referred noise scale.
+            white = (x-np.roll(x,1,0)*ar[:,0]-np.roll(x,2,0)*ar[:,1])/sd
+            scale = np.sqrt((white.reshape(-1,32,10)[:,4:-4]**2).mean((1,2))/.76)
+            est = logs.mean(1)+np.log(scale)
+            cost += 3.8*(log_grid.mean(1)-(.62*est+.38*absolute.mean(1))[:,None])**2
+        nominal = grid[cost.argmin(1)]
+        if it >= 7:
+            nominal = nominal * np.clip(1+.68*(slope/nominal-1),.983,1.017)
+        gain = nominal.repeat(32,0)
+        x,factor = fit()
+        z = x[idx]
+        ref = obs-gain*(cross*z).sum(-1)
+        pred = (z.transpose(1,0,2) @ fields.reshape(4,-1,10).transpose(0,2,1))
+        pred = pred.transpose(1,0,2).reshape(n,4,16,8)
+        clean = (y-ref[...,None]*u)/gain[...,None]
+        err = pred-clean[...,None]
+        temp = max(1.08,3.-.43*it)
+        cost = (.5*(err/sigma)**2+np.log(sigma))*valid[...,None]
+        cost -= cost.min(axis=-1,keepdims=True)
+        lik = np.exp(-np.minimum(cost/temp, min(55,1.25*1.6**it)))
+        prob = posterior(lik.reshape(n,64,8),h,pi).reshape(n,4,16,8)
+        whitened = (prob*(err/sigma)**2).sum(-1)
+        power = packet(np.minimum(whitened,4.).sum(-1))/np.maximum(1,packet(valid.sum(-1)))
+        absolute = np.log(gain[::32])+.5*np.log(np.maximum(.1,power)/(.83 if it>3 else .97))
+        residual = (prob*err).sum(-1)
+        variance = (prob*(err-residual[...,None])**2).sum(-1)
+        w = valid[...,None]*prob/(sigma**2+variance[...,None])
+        # Fit electrode-specific reference coupling conditional on contacts.
+        if it < 8:
+            v = ref/gain
+            delta = -(w*err).sum(-1)
+            u += 1.18*(delta*v[...,None]).sum(0)/((w.sum(-1)*v[...,None]**2).sum(0)+100)
+            u = np.clip(u/u.mean(1,keepdims=True),.12,2.)
+        G,b,cross,obs,energy = project(fields,w)
+        x,factor = fit()
+    return x[:,:8],prob[...,0].reshape(n,64).copy(),factor

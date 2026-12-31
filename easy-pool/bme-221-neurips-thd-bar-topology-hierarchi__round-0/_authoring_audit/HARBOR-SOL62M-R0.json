@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-221-neurips-thd-bar-topology-hierarchi",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-31T05:49:26+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-221-neurips-thd-bar--r0-a1-1798695950/bme-221-neurips-thd-bar-topology__gWcuE4x",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 20,
+      "verifier_summary": "ier\",\n      \"family\": \"F8_pooled_sla_and_resource_budget\",\n      \"passed\": true,\n      \"detail\": \"value=0.148390, ceiling=0.187, headroom=20.65%\",\n      \"metrics\": {\n        \"value\": 0.1483899545899025,\n        \"ceiling\": 0.187,\n        \"headroom_pct\": 20.647083107004004\n      }\n    },\n    {\n      \"name\": \"resource_memory_budget\",\n      \"family\": \"F8_pooled_sla_and_resource_budget\",\n      \"passed\": true,\n      \"detail\": \"peak_rss_mib=526.2 MiB <= 3072.0 MiB, suite_sec=54.42s\",\n      \"metrics\": {\n        \"peak_rss_kib\": 538864,\n        \"suite_elapsed_sec\": 54.420063816942275\n      }\n    }\n  ]\n}",
+      "command_executions": 14,
+      "reasoning_output_tokens": 1727,
+      "solve_postmortem": "Total completed items: 3 agent messages, 7 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the signal contract and model code, then implement the encoder and run the requested CPU smoke check.\n[msg 2] The cap hierarchy makes exact inference practical. I’ll retain the joint posterior over the pickup, root, and three zones between packets, and marginalize the finer nodes within each packet. This lets the encoder carry uncertainty through outages and compute expected amplitudes from the full channel-path distributions.\n[msg 3] I’ll read the signal contract and model code, then implement the encoder and run the requested CPU smoke check.\n[msg 4] The cap hierarchy makes exact inference practical. I’ll retain the joint posterior over the pickup, root, and three zones between packets, and marginalize the finer nodes within each packet. This lets the encoder carry uncertainty through outages and compute expected amplitudes from the full channel-path distributions.\n[msg 5] Implemented the streaming encoder in [norm_ms_quantizer.py](/workspace/model/norm_ms_quantizer.py). It returns source-token probabilities for all 142 nodes and expected rhythm amplitudes for all 90 electrodes, including silent links. It uses only current and past packets and preserves the fixed decoder and cap geometry.\n\nThe CPU smoke check passed. Streaming results also matched direct enumeration on synthetic packets, including a fully silent pa\n--- Key commands executed by winning solver ---\n  [exit=127] /bin/bash -lc 'ls -la; cat CONTRACT.md; rg --files'\n  [exit=0] /bin/bash -lc 'ls -la model; find /workspace -name AGENTS.md; cat smoke.py; cat model/norm_ms_quantizer.py; head -100 model/standard_1020_chorder.py'\n  [exit=0] /bin/bash -lc \"tail -25 model/standard_1020_chorder.py; ls -la /workspace/model; python3 -c 'import numpy as np; print(np.__version__); import importlib.util; print(importlib.util.\n  [exit=0] /bin/bash -lc 'python3 smoke.py'\n  [exit=0] /bin/bash -lc \"OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 - <<'PY' import time import numpy as np from smoke import sample from model.norm_ms_quantizer import NormMSVectorQua\n  [exit=0] /bin/bash -lc \"OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 - <<'PY' import numpy as np from smoke import sample from model.norm_ms_quantizer import NormMSVectorQuantizer, ms_c\n  [exit=0] /bin/bash -lc 'find /workspace -maxdepth 3 -type f'",
+      "elapsed_sec": 215.65,
+      "job_name": "bme-sol-bme-221-neurips-thd-bar--r0-a1-1798695950",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

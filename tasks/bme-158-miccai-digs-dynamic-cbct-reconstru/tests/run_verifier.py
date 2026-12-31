@@ -47,29 +47,46 @@ from phantom_sim import get_12_regime_specs, generate_hidden_case
 
 # CONTRACT §5.2 Dual-Lock Limits
 LIMITS_MEAN = {
-    "vol_rmse_e3": 0.695,
-    "moving_dssim": 0.072,
-    "heldout_proj_nrmse_pct": 1.04,
-    "tracking_mm": 0.795,
-    "preview_peak5": 0.013,
-    "jac_det_mae": 0.0137,
+    "vol_rmse_e3": 0.89,
+    "moving_dssim": 0.088,
+    "heldout_proj_nrmse_pct": 1.63,
+    "tracking_mm": 1.21,
+    "preview_peak5": 0.00957,
+    "jac_det_mae": 0.0224
 }
+
 LIMITS_SCAN = {
-    "vol_rmse_e3": 0.905,
-    "moving_dssim": 0.095,
-    "heldout_proj_nrmse_pct": 1.89,
-    "tracking_mm": 1.41,
-    "preview_peak5": 0.02,
-    "jac_det_mae": 0.028,
+    "vol_rmse_e3": 1.047,
+    "moving_dssim": 0.106,
+    "heldout_proj_nrmse_pct": 2.27,
+    "tracking_mm": 1.78,
+    "preview_peak5": 0.01035,
+    "jac_det_mae": 0.0308
 }
 
-HALF_FAN_LIMITS = {"heldout_proj_nrmse_pct": 1.42, "tracking_mm": 1.48, "jac_det_mae": 0.029}
+HALF_FAN_LIMITS = {
+    "vol_rmse_e3": 1.3,
+    "moving_dssim": 0.141,
+    "heldout_proj_nrmse_pct": 2.56,
+    "tracking_mm": 2.03,
+    "preview_peak5": 0.009,
+    "jac_det_mae": 0.048
+}
+
+SHORT_ARC_LIMITS = {
+    "tracking_mm": 1.3,
+    "jac_det_mae": 0.0216,
+    "preview_peak5": 0.01165
+}
+
+HIGH_LAG_LIMITS = {
+    "preview_peak5": 0.01535
+}
 
 
-SHORT_ARC_LIMITS = {"tracking_mm": 0.94, "jac_det_mae": 0.0148, "preview_peak5": 0.015}
-
-
-def scan_limit(metric, half_fan, short_arc):
+def scan_limit(metric, half_fan, short_arc, high_lag):
+    if high_lag and metric in HIGH_LAG_LIMITS:
+        return HIGH_LAG_LIMITS[metric]
     if short_arc and metric in SHORT_ARC_LIMITS:
         return SHORT_ARC_LIMITS[metric]
     if half_fan and metric in HALF_FAN_LIMITS:
@@ -1007,6 +1024,8 @@ def main():
                 half_fan = bool(np.abs(npz["offDetector"][0]).max() >
                                 0.20 * float(npz["nDetector"][0]) * float(npz["dDetector"][0]))
                 short_arc = bool(float(npz["angles"][-1] - npz["angles"][0]) <= 1.5 * math.pi)
+                high_lag = float(np.sum(npz["mix"], dtype=np.float64)) >= 0.25
+                case_rec["metrics"]["high_lag"] = high_lag
                 case_rec["metrics"]["short_arc"] = short_arc
                 case_rec["metrics"]["half_fan"] = half_fan
 
@@ -1021,7 +1040,7 @@ def main():
                 # A failed live exposure window is irreversible. Score all streams,
                 # withholding offline data for rejected scans.
                 case_rec["checks"]["sla_preview_peak5"] = (
-                    math.isfinite(preview_peak5) and preview_peak5 <= scan_limit("preview_peak5", half_fan, short_arc)
+                    math.isfinite(preview_peak5) and preview_peak5 <= scan_limit("preview_peak5", half_fan, short_arc, high_lag)
                 )
                 if not case_rec["checks"]["sla_preview_peak5"]:
                     raise ValueError("Live five-view error exceeds ceiling before reconstruction")
@@ -1263,9 +1282,9 @@ def main():
                 case_rec["metrics"].update(scan_scores)
 
                 per_scan_metrics.append(scan_scores)
-                protocol_flags.append((half_fan, short_arc))
+                protocol_flags.append((half_fan, short_arc, high_lag))
                 for metric in LIMITS_SCAN:
-                    ceiling = scan_limit(metric, half_fan, short_arc)
+                    ceiling = scan_limit(metric, half_fan, short_arc, high_lag)
                     value = scan_scores[metric]
                     case_rec["checks"][f"sla_{metric}"] = math.isfinite(value) and value <= ceiling
                 case_rec["passed"] = all(case_rec["checks"].values())

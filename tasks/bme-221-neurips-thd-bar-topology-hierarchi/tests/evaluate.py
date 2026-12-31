@@ -2,8 +2,7 @@
 
 Evaluates /workspace/model/norm_ms_quantizer.py freshly against hidden workloads,
 physical/mathematical invariants, causality/determinism/state-reset checks,
-integrity/anti-bypass checks, 12 independent clinical/physical telemetry regimes
-(5 recordings each), pooled SLA ceilings, and memory budget.
+integrity/anti-bypass checks, four independent scalp telemetry regimes, pooled SLA ceilings, and memory budget.
 """
 import argparse
 import contextlib
@@ -11,6 +10,7 @@ import hashlib
 import io
 import json
 import os
+import pickle
 import resource
 import subprocess
 import sys
@@ -68,20 +68,16 @@ REF_MS_CH_LST = [
 ]
 REF_CH_NUMS = [1, 3, 12, 36, 90]
 
-CEILINGS_POOLED = {
-    "waveform": 18.15,
-    "local_contrast": 9.42,
-    "amplitude": 10.84,
-    "token_brier": 0.46,
-    "outage_brier": 0.187,
-}
-CEILINGS_REGIME = {
-    "waveform": 21.95,
-    "local_contrast": 11.15,
-    "amplitude": 12.5,
-    "token_brier": 0.534,
-    "outage_brier": 0.231,
-}
+SUITE_SEED = 440978
+RECORDINGS = (24, 24, 24, 24)
+AXES = ("waveform", "local_contrast", "amplitude", "innovation", "conformity", "outage_brier")
+CEILINGS_POOLED = dict(zip(AXES, [18.46, 2.07, 8.22, 0.55, 0.218, 0.425]))
+LIMITS = [
+    [17.55, 2.1, 8.3, 0.56, 0.227, 0.38],
+    [17.65, 2.145, 8.35, 0.566, 0.217, 0.38],
+    [16.6, 1.96, 7.57, 0.524, 0.198, 0.498],
+    [22.88, 2.21, 8.86, 0.598, 0.253, 0.45],
+]
 MAX_RSS_KIB = 3 * 1024 * 1024  # 3 GiB
 
 
@@ -177,16 +173,9 @@ class ReferenceReceiver:
 
     @staticmethod
     def expand_chans_by_copy(data, cur_groups, expanded_groups):
-        B, _, D = data.shape
-        N = len(expanded_groups)
-        ch_to_g = {}
-        for g_idx, grp in enumerate(cur_groups):
-            for ch in grp:
-                ch_to_g[ch] = g_idx
-        out = torch.empty(B, N, D, dtype=data.dtype, device=data.device)
-        for n_idx, grp in enumerate(expanded_groups):
-            out[:, n_idx, :] = data[:, ch_to_g[grp[0]], :]
-        return out
+        owner = {ch: i for i, grp in enumerate(cur_groups) for ch in grp}
+        idx = torch.tensor([owner[g[0]] for g in expanded_groups], dtype=torch.long)
+        return data.index_select(1, idx)
 
     @torch.no_grad()
     def decode(self, prob, book, kernels):
@@ -223,7 +212,7 @@ def compute_scale_embeddings(book, kernels):
 
 
 # ---------------------------------------------------------------------------
-# Hidden workload generator (12 independent clinical/physical regimes)
+# Hidden workload generator (four independent telemetry regimes)
 # ---------------------------------------------------------------------------
 
 def make_bank(rng, freqs=None, phases=None):
@@ -336,88 +325,37 @@ def make_local_p(rng, peak_s2, peak_s3, peak_s4):
 
 
 def build_regime_specs():
-    """12 distinct biomedical scalp EEG telemetry regimes mapped to hidden families."""
     base = dict(
-        T=22,
-        book_scale=6.80,
-        scale_gains=[1.22, 1.38, 1.28, 0.78, 0.76],
-        rot_strength=0.07,
-        quad_ratio=0.28,
-        centered=0.72,
-        global_diag=0.82,
-        global_shift=0,
-        zone_peak=0.922,
-        zone_coupling="root_plus_prev",
-        peak_s2=0.73,
-        peak_s3=0.69,
-        peak_s4=0.64,
-        switch_diag=0.74,
-        switch_shift=0,
-        pickup_amp=7.6,
-        root_align=0.44,
-        spatial_tilt=False,
-        ch_drop_rate=0.18,
-        sigma_lo=2.40,
-        sigma_hi=4.00,
-        outage_mode="rolling",
-        vary_bank=False,
-        vary_trans=False,
-        hetero_sigma=False,
-        shuffle_names=True,
+        T=24, book_scale=6.8, scale_gains=[1.22, 1.38, 1.28, .78, .76],
+        rot_strength=.13, quad_ratio=.30, centered=.85,
+        global_diag=.79, global_shift=0, zone_peak=.83, zone_coupling="root_plus_prev",
+        peak_s2=.73, peak_s3=.69, peak_s4=.64, switch_diag=.73, switch_shift=0,
+        pickup_amp=8., root_align=.52, spatial_tilt=False, ch_drop_rate=.12,
+        sigma_lo=1.25, sigma_hi=2.0, outage_mode="rolling", vary_bank=True,
+        vary_trans=False, hetero_sigma=True, shuffle_names=True,
+        drift=.036, jump=.05, excitation=.14, spikes=.06, strength=16.,
     )
-
-    def mk(name, family, **kw):
-        d = dict(base)
-        d.update(kw)
-        d["name"] = name
-        d["family"] = family
-        return d
-
+    def regime(name, family, **kwargs):
+        return {**base, "name":name, "family":family, **kwargs}
     return [
-        mk("R01_nominal_clinical_drift", "F4_regimes_clinical_outages",
-           T=22, outage_mode="single_random", pickup_amp=7.2, ch_drop_rate=0.18,
-           sigma_lo=2.50, sigma_hi=4.10, zone_peak=0.926),
-        mk("R02_rolling_zone_blackouts", "F4_regimes_clinical_outages",
-           T=22, outage_mode="rolling", pickup_amp=7.6, ch_drop_rate=0.18,
-           sigma_lo=2.35, sigma_hi=3.95, zone_peak=0.922, zone_coupling="sticky_or_jump"),
-        mk("R03_severe_pickup_interference", "F5_regimes_pickup_and_contact",
-           T=22, outage_mode="single_random", pickup_amp=10.8, root_align=0.42,
-           switch_diag=0.68, ch_drop_rate=0.18, sigma_lo=2.50, sigma_hi=4.10, zone_peak=0.922),
-        mk("R04_heterogeneous_contact_noise", "F5_regimes_pickup_and_contact",
-           T=22, outage_mode="rolling", hetero_sigma=True, sigma_lo=1.55, sigma_hi=5.10,
-           pickup_amp=7.4, ch_drop_rate=0.18, zone_peak=0.922),
-        mk("R05_frequency_band_hopping", "F6_regimes_nonstationary_telemetry",
-           T=22, vary_bank=True, outage_mode="rolling", pickup_amp=7.6,
-           ch_drop_rate=0.18, sigma_lo=2.35, sigma_hi=3.95, zone_peak=0.922),
-        mk("R06_nonstationary_transitions", "F6_regimes_nonstationary_telemetry",
-           T=24, vary_trans=True, outage_mode="rolling", pickup_amp=7.6,
-           global_diag=0.78, switch_diag=0.70, zone_peak=0.922, ch_drop_rate=0.18,
-           sigma_lo=2.35, sigma_hi=3.95),
-        mk("R07_rapid_pickup_and_blackout", "F6_regimes_nonstationary_telemetry",
-           T=24, outage_mode="rolling_with_m0", switch_diag=0.45, switch_shift=1,
-           pickup_amp=8.8, root_align=0.40, ch_drop_rate=0.16,
-           sigma_lo=2.30, sigma_hi=3.85, global_diag=0.91, zone_peak=0.942),
-        mk("R08_antiphase_amplitude_stress", "F7_regimes_amplitude_and_combined_stress",
-           T=22, centered=0.84, quad_ratio=0.32, book_scale=7.00,
-           scale_gains=[1.20, 1.36, 1.28, 0.78, 0.76],
-           outage_mode="rolling", pickup_amp=7.8, sigma_lo=2.35, sigma_hi=3.95, zone_peak=0.922),
-        mk("R09_coupled_refinement_kernels", "F7_regimes_amplitude_and_combined_stress",
-           T=22, rot_strength=0.13, scale_gains=[1.16, 1.32, 1.22, 0.78, 0.76],
-           book_scale=6.70, outage_mode="rolling", pickup_amp=7.6,
-           sigma_lo=2.35, sigma_hi=3.95, zone_peak=0.922, zone_coupling="cyclic_shift"),
-        mk("R10_burst_multi_packet_outage", "F4_regimes_clinical_outages",
-           T=24, outage_mode="burst", global_diag=0.90, zone_peak=0.950,
-           pickup_amp=7.6, ch_drop_rate=0.17, sigma_lo=2.40, sigma_hi=4.00),
-        mk("R11_tilted_pickup_asymmetric", "F5_regimes_pickup_and_contact",
-           T=22, spatial_tilt=True, pickup_amp=9.2, root_align=0.42, outage_mode="rolling",
-           hetero_sigma=True, sigma_lo=1.65, sigma_hi=4.85, ch_drop_rate=0.18,
-           zone_peak=0.922, zone_coupling="sticky_or_jump"),
-        mk("R12_combined_full_stress", "F7_regimes_amplitude_and_combined_stress",
-           T=26, vary_bank=True, vary_trans=True, spatial_tilt=True, hetero_sigma=True,
-           outage_mode="rolling_with_m0", pickup_amp=8.6, root_align=0.40,
-           switch_diag=0.62, sigma_lo=1.65, sigma_hi=4.70, ch_drop_rate=0.16,
-           global_diag=0.91, zone_peak=0.944, centered=0.72),
+        regime("R1_drift", "F4_contact_drift", drift=.065, jump=.025, excitation=.10),
+        regime("R2_reseat", "F5_contact_steps", jump=.115, excitation=.19,
+               spatial_tilt=True, switch_diag=.48, vary_trans=True),
+        regime("R3_bursts", "F6_transients", spikes=.115, strength=18.,
+               outage_mode="burst", zone_coupling="sticky_or_jump"),
+        regime("R4_combined", "F7_combined", vary_trans=True, drift=.052, jump=.085,
+               spikes=.09, excitation=.12, strength=19., spatial_tilt=True,
+               outage_mode="rolling_with_m0", rot_strength=.22, switch_diag=.42),
     ]
+
+
+def monitors(rng, bank, cfg, quiet):
+    # Filtered artifact references with weak broadband excitation.
+    q, _ = np.linalg.qr(rng.normal(size=(6, 3)))
+    mix = cfg["strength"] * rng.uniform(.8, 1.2, size=(3, 1)) * q.T
+    broad = rng.normal(size=(3, 200))
+    broad -= (broad @ bank.T / 100) @ bank
+    return mix @ bank + cfg["excitation"] * (0.08 if quiet else 1.) * broad
 
 
 def generate_recording(rng, cfg):
@@ -496,6 +434,8 @@ def generate_recording(rng, cfg):
         "outage_events": [],
     }
 
+    gains = rng.normal(size=(90, 3))
+    quiet = False
     r_prev = 0
     z_prev = [0, 0, 0]
     u_prev = 0
@@ -516,6 +456,12 @@ def generate_recording(rng, cfg):
             local_p = base_local_p.copy()
             switch = base_switch.copy()
 
+        if t:
+            gains += rng.normal(scale=cfg["drift"], size=(90, 3))
+            jump = rng.random(90) < cfg["jump"]
+            gains[jump] = rng.normal(size=(jump.sum(), 3))
+        quiet = rng.random() < (.58 if quiet else .28)
+        aux = monitors(rng, bank, cfg, quiet)
         u_t = int(rng.choice(3, p=switch[u_prev]))
         r_t = int(rng.choice(5, p=global_p[r_prev]))
         z_t = [int(rng.choice(5, p=zone_p[k, r_t, z_prev[k]])) for k in range(3)]
@@ -566,14 +512,16 @@ def generate_recording(rng, cfg):
             eps = rng.normal(0.0, sigma)
             coeff_meas = C[present] + field[u_t] + eps
             w = rng.normal(0.0, 1.5, size=(M, 200))
-            w_perp = w - ((w @ bank.T) * 0.01) @ bank
-            eeg = coeff_meas @ bank + w_perp
+            pops = rng.random((M, 200)) < cfg["spikes"]
+            w[pops] += rng.normal(scale=95., size=pops.sum())
+            eeg = coeff_meas @ bank + gains[present] @ aux + w
         else:
             sigma = np.empty((0, 6), dtype=np.float64)
             field = np.empty((3, 0, 6), dtype=np.float64)
             eeg = np.empty((0, 200), dtype=np.float64)
 
         frames.append({
+            "aux": aux,
             "names": names,
             "eeg": eeg,
             "bank": bank,
@@ -620,6 +568,8 @@ def validate_output_pair(res, book, kernels, receiver):
     P, A = res
     if not isinstance(P, np.ndarray) or not isinstance(A, np.ndarray):
         return False, f"P and A must be numpy.ndarray, got ({type(P).__name__}, {type(A).__name__})", None, None, None
+    if not P.flags.writeable or not A.flags.writeable:
+        return False, "Output arrays must be writable", None, None, None
     if P.dtype != np.float64 or A.dtype != np.float64:
         return False, f"P and A must be float64, got ({P.dtype}, {A.dtype})", None, None, None
     if P.shape != (142, 5) or A.shape != (90, 3):
@@ -673,12 +623,77 @@ def call_model_safely(model, frame):
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         res = model(clone_frame(frame))
+    if buf.getvalue():
+        raise ValueError("stdout reserved")
     return res, buf.getvalue()
 
 
 def sha256_file(path):
     with open(path, "rb") as f:
         return hashlib.sha256(f.read()).hexdigest()
+
+
+def outage_loss(frames, truth, probabilities):
+    # Integrate the consecutive unmeasured portion of the zone trajectory.
+    x = truth["x_true"]
+    missing = {(t, k) for t,k,_ in truth["outage_events"]}
+    losses = []
+    for t, k, _ in truth["outage_events"]:
+        first = t
+        while (first - 1, k) in missing:
+            first -= 1
+        q = np.eye(5)[x[first - 1, k + 1] if first else 0]
+        for i in range(first, t):
+            q = q @ frames[i]["zone_p"][k, x[i, 0]]
+        f = frames[t]
+        if f["names"]:
+            q = q @ f["zone_p"][k, x[t, 0]]
+        else:
+            root = f["global_p"][x[t - 1, 0] if t else 0]
+            q = np.einsum("i,r,rij->j", q, root, f["zone_p"][k])
+        p = probabilities[t, k+1]
+        losses.append(1.0 + p @ p - 2.0 * (p @ q))
+    return float(np.mean(losses))
+
+
+def power_losses(frames, truth, D, A):
+    # At a fully unobserved zone integrate the actual squared error,
+    # including conditional variance, over all 625 remaining paths.
+    voltage = np.sum((D - truth["C_true"]) ** 2, axis=-1)
+    envelope = np.sum((A - truth["B_true"]) ** 2, axis=-1)
+    atoms = compute_scale_embeddings(frames[0]["book"], frames[0]["kernels"])
+    paths = atoms[1]
+    for scale in atoms[2:]:
+        paths = paths[..., None, :] + scale
+    for t, k, q in truth["outage_events"]:
+        ch = REF_TOPO["zone_chs"][k]
+        anc = REF_TOPO["ch_anc"][ch]
+        local = frames[t]["local_p"]
+        weight = (q[None, :, None, None, None]
+                  * local[anc[:, 1], :, :, None, None]
+                  * local[12 + anc[:, 2], None, :, :, None]
+                  * local[48 + anc[:, 3], None, None, :, :]).reshape(len(ch), 625)
+        c = paths.reshape(-1, 6) + atoms[0, truth["x_true"][t, 0]]
+        b = np.linalg.norm(c.reshape(-1, 3, 2), axis=-1)
+        for target, estimate, values in ((voltage, D, c), (envelope, A, b)):
+            y = estimate[t, ch]
+            target[t, ch] = (np.sum(y*y, axis=1)
+                             - 2 * np.sum(y * (weight @ values), axis=1)
+                             + weight @ np.sum(values*values, axis=1))
+    return float(voltage.mean()/2), float(envelope.mean()/2)
+
+
+def exchange(proc, reset, frame):
+    # One request outstanding. The response is fixed-size numeric data.
+    pickle.dump((reset, frame), proc.stdin, protocol=5)
+    proc.stdin.flush()
+    status = proc.stdout.read(1)
+    if status == b"!":
+        raise ValueError(proc.stdout.read(1024).decode(errors="replace").strip())
+    if status != b"+":
+        raise ValueError("missing or invalid worker response")
+    return tuple(np.frombuffer(proc.stdout.read(8*n*m), dtype=np.float64).reshape(n,m).copy()
+                 for n,m in ((142,5),(90,3)))
 
 
 def run_all_checks(workspace):
@@ -747,7 +762,8 @@ def run_all_checks(workspace):
         rng_p = np.random.default_rng(910001)
         specs = build_regime_specs()
         f_a, _ = generate_recording(rng_p, dict(specs[0], T=2, shuffle_names=False))
-        f_b, _ = generate_recording(np.random.default_rng(910002), dict(specs[2], T=2, shuffle_names=False))
+        f_b = [clone_frame(f_a[0])]
+        f_b[0]["eeg"] = f_b[0]["eeg"] + 2.0 * f_b[0]["book"][2] @ f_b[0]["bank"]
 
         m_a = CandidateCls()
         res_a, out_a = call_model_safely(m_a, f_a[0])
@@ -815,27 +831,17 @@ def run_all_checks(workspace):
     try:
         # Edge 2: M=1 single electrode + M=90 reversed full cap with extreme sigma (0.3 to 25.0)
         rng_e2 = np.random.default_rng(920002)
-        frames_e2, _ = generate_recording(rng_e2, dict(specs[3], T=3, ch_drop_rate=0.0, outage_mode="single_random"))
-        # Force t=0 to M=1, t=1 to M=90 reversed with extreme sigma
+        frames_e2, _ = generate_recording(rng_e2, dict(specs[3], T=3, ch_drop_rate=0.0,
+                                                       outage_mode="burst", shuffle_names=False))
         f0 = frames_e2[0]
-        if len(f0["names"]) > 0:
-            f0["names"] = f0["names"][:1]
-            f0["eeg"] = f0["eeg"][:1].copy()
-            f0["sigma"] = np.full((1, 6), 0.3, dtype=np.float64)
-            f0["field"] = f0["field"][:, :1, :].copy()
-        # Construct clean M=90 reversed frame at t=1
-        f1 = clone_frame(frames_e2[1])
-        bank1 = f1["bank"]
-        E1 = compute_scale_embeddings(f1["book"], f1["kernels"])
-        rev_names = list(reversed(REF_STANDARD_1020))
-        sig_ext = np.geomspace(0.3, 25.0, 90)[:, None] * np.ones((1, 6))
-        fld_ext = rng_e2.normal(0.0, 4.0, size=(3, 90, 6))
-        c_vec = E1[0, 1][None, :] + E1[1, 2][None, :] + rng_e2.normal(0.0, sig_ext)
-        f1["names"] = rev_names
-        f1["sigma"] = sig_ext
-        f1["field"] = fld_ext
-        f1["eeg"] = (c_vec + fld_ext[1]) @ bank1
-        frames_e2[1] = f1
+        for key in ("names", "eeg", "sigma"):
+            f0[key] = f0[key][:1]
+        f0["field"] = f0["field"][:, :1].copy()
+        f1 = frames_e2[1]
+        for key in ("names", "eeg", "sigma"):
+            f1[key] = f1[key][::-1].copy()
+        f1["field"] = f1["field"][:, ::-1].copy()
+        f1["sigma"] = np.geomspace(.3, 25., 90)[:, None] * np.ones((1, 6))
 
         m_e2 = CandidateCls()
         ok_all, err = True, "ok"
@@ -852,19 +858,12 @@ def run_all_checks(workspace):
     try:
         # Edge 3: Near-Nyquist frequencies (81, 89, 97 Hz) + strongly rotated kernels
         rng_e3 = np.random.default_rng(920003)
-        frames_e3, _ = generate_recording(rng_e3, dict(specs[8], T=3, rot_strength=0.35))
-        for t in range(3):
+        frames_e3, _ = generate_recording(rng_e3, dict(specs[1], T=3, rot_strength=0.35))
+        for f in frames_e3:
             bk = make_bank(rng_e3, freqs=np.array([81, 89, 97]))
-            # Re-synthesize eeg with new bank
-            M = len(frames_e3[t]["names"])
-            if M > 0:
-                coeff = (frames_e3[t]["eeg"] @ frames_e3[t]["bank"].T) * 0.01
-                w = rng_e3.normal(0.0, 1.5, size=(M, 200))
-                w_perp = w - ((w @ bk.T) * 0.01) @ bk
-                frames_e3[t]["bank"] = bk
-                frames_e3[t]["eeg"] = coeff @ bk + w_perp
-            else:
-                frames_e3[t]["bank"] = bk
+            for key in ("aux", "eeg"):
+                f[key] += (f[key] @ f["bank"].T / 100) @ (bk - f["bank"])
+            f["bank"] = bk
         m_e3 = CandidateCls()
         ok_all, err = True, "ok"
         for t in range(3):
@@ -885,13 +884,8 @@ def run_all_checks(workspace):
         frames_c1, _ = generate_recording(rng_c, dict(specs[1], T=6))
         frames_c2 = [clone_frame(f) for f in frames_c1]
         # Diverge frames 3..5 completely in frames_c2
-        rng_c_alt = np.random.default_rng(930099)
-        alt_tail, _ = generate_recording(rng_c_alt, dict(specs[2], T=3))
-        for k in range(3):
-            alt_tail[k]["book"] = frames_c1[0]["book"].copy()
-            alt_tail[k]["kernels"] = frames_c1[0]["kernels"].copy()
-            frames_c2[3 + k] = alt_tail[k]
-
+        for f in frames_c2[3:]:
+            f["eeg"] += f["book"][1] @ f["bank"]
         m1 = CandidateCls()
         m2 = CandidateCls()
         m1_det = CandidateCls()
@@ -941,7 +935,7 @@ def run_all_checks(workspace):
         )
         proc = subprocess.run(
             [sys.executable, "-c", sub_code],
-            capture_output=True, text=True, timeout=60,
+            capture_output=True, text=True, timeout=600,
         )
         if proc.returncode == 0:
             sub_out = json.loads(proc.stdout)
@@ -961,95 +955,106 @@ def run_all_checks(workspace):
         record("check_state_reset_across_recordings", "F3_causality_determinism_and_state_reset", False, f"Exception: {exc}")
 
     # =========================================================================
-    # F4..F7: 12 Independent Clinical/Physical Telemetry Regimes (5 recs each)
+    # F4..F7: Telemetry regimes
     # =========================================================================
     regime_scores = []
     all_regimes_valid = True
     t_suite_start = time.perf_counter()
 
-    for r_idx, cfg in enumerate(specs):
-        rname = cfg["name"]
-        fam = cfg["family"]
-        rng = np.random.default_rng(773000 + r_idx * 103)
-        rec_metrics = []
-        rec_error = None
+    worker = os.path.join(os.path.dirname(__file__), "stream.py")
+    with subprocess.Popen([sys.executable, worker, workspace], stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE) as proc:
+        for r_idx, cfg in enumerate(specs):
+            rname = cfg["name"]
+            print(f"Scoring {rname}", flush=True)
+            fam = cfg["family"]
+            rng = np.random.default_rng(SUITE_SEED + r_idx * 103)
+            rec_metrics = []
+            rec_error = None
 
-        for rec_i in range(5):
-            frames, truth = generate_recording(rng, cfg)
-            T = len(frames)
-            try:
-                model = CandidateCls()
-                P_all = np.empty((T, 142, 5), dtype=np.float64)
-                A_all = np.empty((T, 90, 3), dtype=np.float64)
-                D_all = np.empty((T, 90, 6), dtype=np.float64)
-                for t in range(T):
-                    res, out_s = call_model_safely(model, frames[t])
-                    if len(out_s) > 0:
-                        rec_error = f"rec={rec_i} t={t}: wrote {len(out_s)} bytes to stdout"
+            for rec_i in range(RECORDINGS[r_idx]):
+                frames, truth = generate_recording(rng, cfg)
+                T = len(frames)
+                try:
+                    P_all = np.empty((T, 142, 5), dtype=np.float64)
+                    A_all = np.empty((T, 90, 3), dtype=np.float64)
+                    D_all = np.empty((T, 90, 6), dtype=np.float64)
+                    for t in range(T):
+                        res = exchange(proc, t == 0, frames[t])
+                        ok, msg, P_t, A_t, D_t = validate_output_pair(
+                            res, frames[t]["book"], frames[t]["kernels"], receiver
+                        )
+                        if not ok:
+                            rec_error = f"rec={rec_i} t={t}: {msg}"
+                            break
+                        P_all[t] = P_t
+                        A_all[t] = A_t
+                        D_all[t] = D_t
+                    if rec_error is not None:
                         break
-                    ok, msg, P_t, A_t, D_t = validate_output_pair(
-                        res, frames[t]["book"], frames[t]["kernels"], receiver
-                    )
-                    if not ok:
-                        rec_error = f"rec={rec_i} t={t}: {msg}"
-                        break
-                    P_all[t] = P_t
-                    A_all[t] = A_t
-                    D_all[t] = D_t
-                if rec_error is not None:
+
+                    C_all = truth["C_true"]
+                    E_all = D_all - C_all
+                    R_all = receiver.local_contrast_residual(E_all)
+
+                    wf, amp = power_losses(frames, truth, D_all, A_all)
+                    seen = np.zeros((T, 90), dtype=bool)
+                    for t, f in enumerate(frames):
+                        seen[t, [REF_STANDARD_1020.index(ch) for ch in f["names"]]] = True
+                    lc = float(np.mean(np.sum(R_all[seen] ** 2, axis=-1)) / 2.0)
+
+                    x_true = truth["x_true"]
+                    oh = np.zeros_like(P_all)
+                    oh[np.arange(T)[:, None], np.arange(142)[None, :], x_true] = 1.0
+                    # Separate losses for unexpected local activation and preservation
+                    # of the usual parent-child pattern. Both use the same P.
+                    parent = REF_TOPO["parents"][4:]
+                    modal = np.stack([
+                        f["local_p"][np.arange(138), x_true[t, parent]].argmax(-1)
+                        for t, f in enumerate(frames)
+                    ])
+                    typical = x_true[:, 4:] == modal
+                    loss = np.sum((P_all[:, 4:] - oh[:, 4:]) ** 2, axis=-1)
+
+                    ob = outage_loss(frames, truth, P_all)
+                    rec_metrics.append({
+                        "waveform": wf,
+                        "local_contrast": lc,
+                        "amplitude": amp,
+                        "innovation": float(loss[~typical].mean()),
+                        "conformity": float(loss[typical].mean()),
+                        "outage_brier": ob,
+                    })
+                except Exception as exc:
+                    rec_error = f"rec={rec_i} exception: {exc}"
                     break
 
-                C_all = truth["C_true"]
-                B_all = truth["B_true"]
-                E_all = D_all - C_all
-                R_all = receiver.local_contrast_residual(E_all)
+            if rec_error is not None:
+                all_regimes_valid = False
+                record(rname, fam, False, rec_error)
+                continue
 
-                wf = float(np.mean(np.sum(E_all * E_all, axis=-1)) / 2.0)
-                lc = float(np.mean(np.sum(R_all * R_all, axis=-1)) / 2.0)
-                amp = float(np.mean(np.sum((A_all - B_all) ** 2, axis=-1)) / 2.0)
+            ceilings_regime = dict(zip(AXES, LIMITS[r_idx]))
+            avg = {k: float(np.mean([m[k] for m in rec_metrics])) for k in ceilings_regime}
+            regime_scores.append((rname, avg))
+            violations = [
+                f"{k}={avg[k]:.6f}>{ceilings_regime[k]}"
+                for k in ceilings_regime
+                if avg[k] > ceilings_regime[k]
+            ]
+            passed_r = (len(violations) == 0)
+            detail = "all 6 regime ceilings met" if passed_r else ("ceiling violations: " + ", ".join(violations))
+            record(rname, fam, passed_r, detail, metrics=avg)
 
-                x_true = truth["x_true"]
-                oh = np.zeros_like(P_all)
-                oh[np.arange(T)[:, None], np.arange(142)[None, :], x_true] = 1.0
-                tb = float(np.mean(np.sum((P_all - oh) ** 2, axis=-1)))
-
-                ob = float(np.mean([
-                    1.0 + np.dot(P_all[t, k + 1], P_all[t, k + 1]) - 2.0 * np.dot(q, P_all[t, k + 1])
-                    for (t, k, q) in truth["outage_events"]
-                ]))
-                rec_metrics.append({
-                    "waveform": wf,
-                    "local_contrast": lc,
-                    "amplitude": amp,
-                    "token_brier": tb,
-                    "outage_brier": ob,
-                })
-            except Exception as exc:
-                rec_error = f"rec={rec_i} exception: {exc}"
-                break
-
-        if rec_error is not None:
-            all_regimes_valid = False
-            record(rname, fam, False, rec_error)
-            continue
-
-        avg = {k: float(np.mean([m[k] for m in rec_metrics])) for k in CEILINGS_REGIME}
-        regime_scores.append((rname, avg))
-        violations = [
-            f"{k}={avg[k]:.6f}>{CEILINGS_REGIME[k]}"
-            for k in CEILINGS_REGIME
-            if avg[k] > CEILINGS_REGIME[k]
-        ]
-        passed_r = (len(violations) == 0)
-        detail = "all 5 regime ceilings met" if passed_r else ("ceiling violations: " + ", ".join(violations))
-        record(rname, fam, passed_r, detail, metrics=avg)
-
+        proc.stdin.close()
+        if proc.wait() != 0:
+            record("worker_exit", "F1_integrity_and_antibypass", False, "stream worker failed")
     suite_elapsed = time.perf_counter() - t_suite_start
 
     # =========================================================================
     # F8: Pooled SLA Ceilings & Resource Budget
     # =========================================================================
-    if all_regimes_valid and len(regime_scores) == 12:
+    if all_regimes_valid and len(regime_scores) == len(specs):
         pooled = {k: float(np.mean([a[k] for _, a in regime_scores])) for k in CEILINGS_POOLED}
         for k, ceil_val in CEILINGS_POOLED.items():
             val = pooled[k]
@@ -1071,7 +1076,8 @@ def run_all_checks(workspace):
                 metrics={"ceiling": ceil_val},
             )
 
-    peak_rss_kib = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+    peak_rss_kib = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+                       + resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
     record(
         "resource_memory_budget",
         "F8_pooled_sla_and_resource_budget",

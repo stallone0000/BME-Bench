@@ -1,30 +1,42 @@
 #!/usr/bin/env bash
-set -uo pipefail
+set -u
 
 export OPENBLAS_NUM_THREADS=2
 export OMP_NUM_THREADS=2
 export MKL_NUM_THREADS=2
 export TORCH_NUM_THREADS=2
 export PYTHONDONTWRITEBYTECODE=1
+export CUDA_VISIBLE_DEVICES=""
 
-LOG_DIR="${BME_VERIFIER_LOG_DIR:-/logs/verifier}"
-mkdir -p "$LOG_DIR"
+LOG_DIR="/logs/verifier"
+mkdir -p "${LOG_DIR}"
 
-TMP_WORK="$(mktemp -d /tmp/bme237_verify_XXXXXX)"
+TESTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 cleanup() {
-    rm -rf "$TMP_WORK"
+    rm -rf /tmp/bme_verify_* 2>/dev/null || true
 }
 trap cleanup EXIT
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Protect hidden verifier files from unprivileged candidate runner processes
+chmod 700 "${TESTS_DIR}" 2>/dev/null || true
 
-if ! python3 "$SCRIPT_DIR/grader.py"; then
-    if [[ ! -f "$LOG_DIR/reward.txt" ]]; then
-        printf '0.0\n' > "$LOG_DIR/reward.txt"
-    fi
-    if [[ ! -f "$LOG_DIR/results.json" ]]; then
-        printf '{"counts":{"total":1,"pass":0,"fail":1},"reward":0.0,"families":{"grader_runtime":{"total":1,"pass":0,"fail":1}},"cases":[{"family":"grader_runtime","name":"grader_execution","passed":false,"detail":"grader exited abnormally"}]}\n' > "$LOG_DIR/results.json"
-    fi
+set +e
+python3 "${TESTS_DIR}/verify.py"
+RC=$?
+set -e
+
+if [[ ! -f "${LOG_DIR}/reward.txt" || ! -f "${LOG_DIR}/results.json" ]]; then
+    cat > "${LOG_DIR}/results.json" <<EOF
+{
+  "reward": 0.0,
+  "counts": {"total": 1, "pass": 0, "fail": 1},
+  "families": {"verifier_runtime": {"total": 1, "pass": 0, "fail": 1, "passed": false}},
+  "summary": {"error": "verify.py exited with status ${RC} without writing outputs"},
+  "cases": [{"family": "verifier_runtime", "name": "verifier_execution", "passed": false, "detail": "exit code ${RC}"}]
+}
+EOF
+    printf "0.0\n" > "${LOG_DIR}/reward.txt"
 fi
 
 exit 0

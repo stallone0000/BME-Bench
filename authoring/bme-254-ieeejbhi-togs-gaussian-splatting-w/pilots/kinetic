@@ -1,0 +1,25 @@
+        def passage(table):
+            # Fit a moving asymmetric first pass and a broad delayed return.
+            # Keep timing and dispersion branch-specific, amplitude local.
+            from scipy.optimize import least_squares
+            x = np.linspace(-.5,.5,N//B)[:,None]
+            t = self.scan['knots'][None,:]
+            def curve(y):
+                def estimate(theta):
+                    mu,delay,sigma,growth,ratio,late,lag = theta
+                    dt = t - (mu+x*delay)
+                    z = dt/(sigma*(1+x*growth))
+                    pulse = np.exp(-.5*(z/np.where(z<0,1.,ratio))**2)
+                    pulse += late*np.exp(-.5*((dt-lag)/(1.5*sigma))**2)
+                    a = np.sum(pulse*y,axis=1)/np.sum(pulse*pulse,axis=1)
+                    return pulse*a[:,None]
+
+                def cost(theta):
+                    prior = (theta-start)/[.2,.13,.07,.23,.32,.10,.16]
+                    return np.r_[(estimate(theta)-y).ravel(),.026*prior]
+                start = np.array([y.mean(0).argmax()/(K-1),.1,.14,.08,1.25,.1,.37])
+                fit = least_squares(cost,start,bounds=(
+                    [-.01,-.12,.052,-.4,.75,0.,.16],
+                    [1.01,.42,.32,.6,2.,.4,.75]),max_nfev=22)
+                return estimate(fit.x)
+            return np.vstack([curve(y) for y in np.split(table,B)])

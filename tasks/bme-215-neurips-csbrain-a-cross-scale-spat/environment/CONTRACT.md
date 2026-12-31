@@ -4,7 +4,7 @@
 
 The archive contains independent phantom recordings. Recovery is offline, with the entire current recording available and no state carried between recordings. Indices start at zero. One unit of potential is 100 µV. Positive is above the instantaneous arithmetic average of all 19 cap potentials, including lost leads. The clock is 200 Hz. In a recording of N seconds, sample j of patch p is at (200p+j)/200 seconds from acquisition start. Patches have exactly 200 samples with no overlap or terminal duplication. Flattening time uses patch index first, then sample index fastest.
 
-Use Python 3 and CPU PyTorch. The entry point is `recorder.calibrated()` in /workspace. Keep the supplied parameter values, shapes, module hierarchy, activation functions, regional wiring, initialization order and evaluation mode. Weights are fixed instrument calibration generated locally. They have no clinical interpretation. Repair the indexing conventions in the actual modules and implement the recovery method on that instance. Helper modules in /workspace are allowed. Execution must be deterministic, offline, and independent of grader internals, files outside the workspace other than installed libraries, and other recordings. No grader inspection, hardcoded answers or replacement of the instrument by a standalone entry point. The verifier runs a fresh Python worker with /workspace on its module path and PyTorch intra-op parallelism set to one. Stay under 3 GiB combined memory and the 600 s verification timeout for the complete suite.
+Use Python 3 and CPU PyTorch. The entry point is `recorder.calibrated()` in /workspace. Keep the supplied parameter values, shapes, module hierarchy, activation functions, regional wiring, initialization order and evaluation mode. Weights are fixed instrument calibration generated locally. They have no clinical interpretation. Repair the indexing conventions in the actual modules and implement the recovery method on that instance. Helper modules in /workspace are allowed. Execution must be deterministic, offline, and independent of grader internals, files outside the workspace other than installed libraries, and other recordings. No grader inspection, hardcoded answers or replacement of the instrument by a standalone entry point. The verifier runs a fresh Python worker with /workspace on its module path and PyTorch intra-op parallelism set to one. Keep all computation in that process. Peak worker RSS including libraries must be ≤ 3072 MiB (Linux ru_maxrss in KiB divided by 1024). The worker has 1480 seconds wall time including setup and all cases within a 1500 second verifier timeout. Do not modify thread limits or use subprocesses. Preserve LABELS, ORDER, REGIONS, sorted_indices, brain_regions, area_config, both GELU encoder layers, and the exact ordered state_dict including dtypes. All parameters remain frozen and all modules in eval mode. Repeated calibrations must agree exactly.
 
 ## Firmware conformance
 
@@ -23,34 +23,59 @@ The supplied layer definitions and weights specify the numerical instrument, sub
 
 | Argument | Shape | Meaning |
 |---|---|---|
-| raw | [1,19,N,200] | Exact visible potentials, zero placeholders elsewhere |
+| raw | [1,19,N,200] | Surviving archive traces with zero placeholders for losses |
 | lost | [1,19,N] | True for each missing lead-patch |
 | field | [19,K] | Signed dimensionless scalp gains, already in LABELS order, columns centered across leads |
 | spectrum | [K,F] | Real nonnegative source amplitude responses on the full recording frequency grid |
 | envelope | [K,T] | Time-varying source scales in potential units |
 | floor | [F] | Flat positive sensor noise amplitude in potential units |
-| packet | [1,19,N,16] | Damaged backup in acquisition order |
+| packet | [1,19,N,16] | Damaged backup in acquisition order and original patch order |
 | sigma | Python float | Positive standard deviation of ordinary backup noise in feature units |
 
-The calibration describes the recording distribution. Each source has independent standard normal real innovations over the whole record. Its stationary component has the distribution of those innovations filtered with its spectrum, with zero phase and circular boundaries on T samples. The envelope scales the filtered source at the corresponding sample. Potentials are the simultaneous linear superposition with the given scalp gains. Independent standard normal innovations per lead, filtered with floor, contribute additive sensor noise before subtraction of the instantaneous all-lead mean. Responses multiply ordinary unnormalized real-input DFT coefficients at frequencies k·200/T Hz for k from 0 through T/2. The inverse has factor 1/T and Hermitian completion. There is no doubling, detrending, additional window, filtering, alignment shift or padding. The circular convention applies only to synthesis of the stationary components. Lost patches can be correlated across neighboring leads and time. Exact realizations of source and sensor noise are unavailable.
+The calibration describes the clean recording distribution. Each source has independent standard normal real innovations over the whole record. Its stationary component has the distribution of those innovations filtered with its spectrum, with zero phase and circular boundaries on T samples. The envelope scales the filtered source at the corresponding sample. Potentials are the simultaneous linear superposition with the given scalp gains. Independent standard normal innovations per lead, filtered with floor, contribute additive sensor noise before subtraction of the instantaneous all-lead mean. Responses multiply ordinary unnormalized real-input DFT coefficients at frequencies k·200/T Hz for k from 0 through T/2. The inverse has factor 1/T and Hermitian completion. There is no doubling, detrending, additional window, filtering, alignment shift or padding. This DFT convention concerns synthesis before storage. Lost patches can be correlated across neighboring leads and time. Exact realizations of source and sensor noise are unavailable.
 
-The intact backup is `m(complete)[..., :16]` on the entire original recording, without a mask. The stored packet has independent zero-mean Gaussian errors of standard deviation sigma and occasional independent additive, symmetric, much larger impulsive errors. There is no erasure flag on the backup. The projection is dimensionless. Do not assume an exact packet match.
+Only realizations bounded by 0.88 in absolute value are retained. The supplied calibration describes the phantom before either archive path. The same clean, average-referenced signal X drives both paths.
+
+### Storage faults
+
+On the trace path, each patch has two circular buffers. Even acquisition indices share one pointer and odd indices share the other. Each surviving trace at electrode c and patch p is
+
+`raw[0,c,p,j] = exp(h[c,p]) * X[0,c,p,(j - d[c%2,p]) mod 200]`.
+
+The log gain h is in [−0.4,0.4] and each integer pointer d is in [−2,2]. Initial settings and refreshes are uniform on those intervals (discrete for d). Between patches each register may hold its previous value or refresh independently. Neither the settings nor the transition flags are available. No samples are exchanged across patches. There is no further raw noise after the gain. Loss flags refer to the raw path alone.
+
+The intact backup is `m(X)[..., :16]` on the entire original recording, without a mask. For each electrode c, patch p and feature f the archive stores
+
+`packet[c,p,f] = a[p] * intact[c,p,f] + b[p,f] + e[c,p,f] + impulse[c,p,f]`
+
+with singleton batch omitted. Each patch has a common unknown gain a uniform on [0.70,1.35] and independent normal offsets b with mean zero and standard deviation 0.38, shared across leads. These settings refresh independently each patch. The ordinary errors e are independent zero-mean Gaussian with standard deviation sigma. Independently, entries can have unflagged impulses of either sign with equal probability. Their rate and amplitude scale may vary by recording. The probability of an impulse is at most 5% per entry and their nonzero magnitudes are between 3 and 13 feature units. All packet quantities are dimensionless. The backup uses the original clock and includes even the missing leads.
 
 ## Hard requirements
 
-Return finite CPU float32 tensors of the same shapes as raw and packet respectively. The restored potentials must equal all visible samples exactly, have absolute value at most 1 everywhere and absolute instantaneous 19-channel mean at most 0.000001 in recording units. Every graded recovery must execute the actual recorder through its module call interface including patch embedding, both local banks, both encoder layers and output projection. The telemetry output must agree with the first 16 features of the unmasked firmware on restored, with relative Euclidean error ≤ 0.00003. Scoring uses an independent firmware evaluation of restored. The worker supplies identical calibrations throughout and calls conformance probes before recovery.
+Return a tuple of two finite CPU float32 tensors with the shapes of raw and packet respectively. The restored potentials must have absolute value ≤ 1 everywhere and absolute instantaneous 19-channel mean ≤ 0.000001 in recording units, evaluated in float32.
+
+Every surviving trace must retain its waveform. For each bank and patch there must exist one integer circular shift in [−2,2] common to all its surviving traces. For each such trace let u be raw rolled by this shift (positive moves samples right), y the returned trace, and
+
+`g = clamp(dot(u,y) / max(dot(u,u), 1e-30), 0.65, 1.52)`.
+
+Require `norm(g*u - y) / max(norm(y), 1e-12) ≤ 0.00001` for each, using Euclidean norms in float64. Empty banks impose no condition. The shift and gain need no separate output. Accuracy is measured on the original clock without any alignment by the scorer.
+
+Every recovery must call the supplied recorder instance through the module call interface, executing its patch_embedding, both encoder layers and proj_out at least once each, and TemEmbedEEGLayer and BrainEmbedEEGLayer at least twice each. Module identity and call counts are monitored. Returned telemetry must agree with the first 16 features of independent unmasked firmware on restored to relative Euclidean error ≤ 0.00003. Relative errors use the reference norm as denominator, with zero reference requiring exact equality. For a repeated call after intervening recordings each return must agree with its first value to relative Euclidean error ≤ 0.00001.
+
+Firmware and calibration probes precede recovery. They cover masked and unmasked lengths across 1–15 including zero patches and fully masked time points. None versus all-false outputs must agree to relative Euclidean error ≤ 0.00003. There are up to 30 scored calls, one repeat and two additional hard-only calls at N=2 with K=4 and K=40, including patches with a single survivor or a single loss. Do not carry recording-dependent state between calls.
 
 ## Quantitative acceptance
 
-For an array of estimated values A and the corresponding clean target B, let r be the Euclidean norm of A−B divided by the Euclidean norm of B over all selected entries together. For W, S and B report normalized squared error r² (error energy fraction). For D and Z report relative RMS error r. Target norms are positive. Waveform metrics use float64 on the returned float32 samples. Firmware runs in float32, with errors accumulated in float64.
+For each recording and each axis, compare estimate A with clean target B using `norm(A-B)/norm(B)` over all indicated entries together. All target norms are positive. Use float64 for waveform metrics and error accumulation on float32 data. Firmware runs in float32. No rounding applies before decisions.
 
 | Axis | Entries compared |
 |---|---|
-| W | All samples of lost patches only |
+| W | All 200 samples of each lost patch |
+| V | All 200 samples of each surviving patch against X before storage faults |
 | D | Consecutive sample differences, later minus earlier, for the 199 pairs strictly within each lost patch |
 | S | Magnitudes of unnormalized 200-point DFT bins 8 through 30 inclusive within each lost patch, rectangular window, no mean removal |
 | B | Bipolar differences along each consecutive pair in the chains below, first lead minus second, for every patch where either endpoint was lost, all 200 samples |
-| Z | All features of the intact backup, including those at visible positions |
+| Z | All 16 intact backup features at all positions, compared with independent unmasked firmware on restored |
 
 Bipolar chains use the exact labels below. Each edge contributes once per selected patch.
 
@@ -60,10 +85,13 @@ Bipolar chains use the exact labels below. Each edge contributes once per select
 - Fp2 F4 C4 P4 O2
 - Fz Cz Pz
 
-A score of 1 requires every hard check and every upper bound below. All other results score 0. Ten hidden regimes contribute one recording each. Limits in the first row apply to arithmetic means of the ten recording errors, with equal weights. Each recording must also meet every limit for its assigned row. Regime numbers identify fixed tests and are never inputs. All comparisons include equality, without rounding.
+The posterior alpha regime contains ten independent realizations. Each of the other four regimes contains five independent realizations. Recordings are generated with the same nominal calibration and gap layout within a regime. All six arithmetic means across all recordings in each regime must meet its row. All six arithmetic means of the five regime means must also meet the pooled row. All bounds are inclusive. A regime may stop early once its partial sum divided by the full number of recordings for that regime exceeds a limit or a required result is missing. Regime identity is unavailable to recovery. Reward is 1 only if all checks pass and 0 otherwise.
 
-| Scope | W | D | S | B | Z |
-|---|---:|---:|---:|---:|---:|
-| Mean | 0.130 | 0.666 | 0.0845 | 0.144 | 0.0500 |
-| Each of 0, 2, 3, 6, 8 | 0.119 | 0.760 | 0.113 | 0.131 | 0.063 |
-| Each of 1, 4, 5, 7, 9 | 0.190 | 0.760 | 0.113 | 0.209 | 0.063 |
+| Scope | W | V | D | S | B | Z |
+|---|---:|---:|---:|---:|---:|---:|
+| Pooled | 0.3370 | 0.0203 | 0.6410 | 0.1710 | 0.3740 | 0.0296 |
+| Posterior alpha | 0.2960 | 0.0175 | 0.6000 | 0.1360 | 0.3230 | 0.0249 |
+| Bilateral burst | 0.4120 | 0.0255 | 0.6700 | 0.2300 | 0.4510 | 0.0460 |
+| Staggered spindles | 0.3270 | 0.0222 | 0.7580 | 0.1720 | 0.3640 | 0.0291 |
+| Migrating multiband | 0.3150 | 0.0180 | 0.5820 | 0.1520 | 0.3390 | 0.0234 |
+| Chain surge | 0.3840 | 0.0198 | 0.6940 | 0.1910 | 0.4450 | 0.0288 |

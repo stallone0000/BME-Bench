@@ -1,0 +1,42 @@
+    out = np.full_like(x, np.nan)
+    for m in range(x.shape[1]):
+        keep = np.isfinite(x[:,m]).any(axis=1)
+        if keep.any():
+            out[keep,m] = correct(central[:,m], local[:,m], x[keep,m])
+    return out
+
+
+def modes(a):
+    eig, vec = np.linalg.eigh(a.T @ a / len(a))
+    use = eig > max(.04, 6*np.median(eig))
+    return vec[:,use]*np.sqrt(eig[use])
+
+
+def correct(c, l, x):
+    # Learn tissue modes separately from the residual acquisition process.
+    mu = c.mean(0)
+    tissue = modes(c-mu)
+    residual = l-c
+    offset = np.median(residual,axis=0)
+    r = residual-offset
+    z = np.clip(r,-1.7,1.7)
+    for i in range(16):
+        u = modes(z)
+        fit = z@np.linalg.pinv(u.T)@u.T
+        scale = max(.18, 1.3*.77**i)
+        z = fit + np.clip(r-fit,-scale,scale)
+    artifact = modes(z)*1.45
+    basis = np.column_stack((tissue,artifact))
+    a = np.nan_to_num(x-mu-offset)
+    present = np.isfinite(x)
+    w = present.astype(float)
+    eye = np.eye(basis.shape[1])
+    for scale in (.85,.46,.28,.22,.21,.21,.21,.21):
+        normal = basis.T @ (w[:,:,None]*basis) + .010*eye
+        rhs = (a*w)@basis
+        coeff = np.linalg.solve(normal,rhs[...,None])[...,0]
+        error = a-coeff@basis.T
+        w = present/(1+(error/scale)**2)
+    estimate = mu+coeff[:,:tissue.shape[1]]@tissue.T
+    estimate += .27*w*error
+    return np.where(present,np.clip(estimate,-12,12),np.nan)

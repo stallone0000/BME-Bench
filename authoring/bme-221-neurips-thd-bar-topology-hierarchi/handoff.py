@@ -12,7 +12,7 @@ for f in all_files:
         compile(f.read_text(),str(f),'exec')
 assert tomllib.loads((t/'task.toml').read_text())['environment']['gpus']==0
 lines=[hashlib.sha256(p.read_bytes()).hexdigest()+'  '+str(p.relative_to(t)) for p in pub if p.is_file()]
-(a/'PUBLIC-HANDOFF.md').write_text("""# Public handoff
+(a/'PUBLIC-HANDOFF.md').write_text("""# Public handoff · Round 1
 
 SHA-256, paths relative to task root. All public files are listed. Manual inspection and the automated scan covered the entire task including tests and solution. No identifying publication metadata, author names, external links, internal accounts, host names, shared paths or mirror references were found. No archives, caches, embedded revision data or symlinks. One interface-only smoke input. CPU only.
 

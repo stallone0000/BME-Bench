@@ -1,0 +1,11 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+root=$PWD
+task=../../tasks/${root##*/}
+python3 audit.py
+( cd "$task"; find . -type f | LC_ALL=C sort | xargs sha256sum ) >evidence/r2/freeze.sha256
+find a-controls/{r1_winner,strong_competent_baseline,decoupled_or_static,standalone_bypass,nop} -type f | LC_ALL=C sort | xargs sha256sum > evidence/r2/controls.sha256
+date -u >evidence/r2/freeze.time
+if ! [ -e evidence/r2/fresh.seed ]; then python3 -c "import secrets; print(secrets.randbits(62))" >evidence/r2/fresh.seed; fi
+./run build >evidence/r2/build.log 2>&1

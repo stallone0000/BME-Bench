@@ -1,0 +1,25 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+id=$(basename "$PWD")
+task=$(realpath "../../tasks/$id")
+tag=bmebench-a-$id:r1
+if [[ $1 == build ]]; then exec docker build -q -t "$tag" "$task/environment"; fi
+method=$1
+job=$2
+cohort=${3:-dev}
+sol=$PWD/r1/diag
+if [[ $method == oracle ]]; then sol=$task/solution; fi
+out=$PWD/r1/$job
+mkdir "$out"
+testdir=$task/tests
+if [[ $cohort != dev ]]; then
+    cp -r "$task/tests" "$out/tests"
+    sed -i "s/^COHORT = .*/COHORT = $cohort/" "$out/tests/workloads.py"
+    testdir=$out/tests
+fi
+name=sql-215-r1-$$
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=4g --memory-swap=4g --name "$name" -v "$testdir:/tests:ro" -v "$sol:/solution:ro" -v "$out:/logs/verifier" "$tag" bash -ec 'bash /solution/solve.sh; PYTHONPATH=/workspace:/tests python3 /solution/probe.py' >"$out/run.log" 2>&1
+cat "$out/run.log"

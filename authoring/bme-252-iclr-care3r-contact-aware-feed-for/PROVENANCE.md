@@ -1,0 +1,15 @@
+# Private source record
+
+Beilei Cui, Yiming Huang, Zhiwei Fang, Zhiqing Tang, Mingwu Su, Huxin Gao, Guankun Wang, Changjing Liu, Liangjing Shao, Long Bai and Hongliang Ren. *CARE3R: Contact-Aware Feed-Forward 3D Reconstruction for Surgical Endoscopy*. arXiv:2612.37408v1 [cs.CV], 22 December 2026, https://arxiv.org/pdf/2612.37408.pdf. DOI absent in seed. The seed's year 2026 is the preprint year. Both the paper masthead and the repository say ICLR 2027. Author order follows the PDF.
+
+Official https://github.com/beileicui/care3r at 7cebd5bc2383e1cf85644f40870fd5a2949193e9, verified against local HEAD. The three symlinks point into the prefetch. Upstream NOTICE.md says the project-specific source terms are pending. Review before external redistribution. Only the standalone project-specific target generator is excerpted. It has no attribution header. No Pi3 loss implementation, third-party backbone, checkpoints or recordings are packaged.
+
+| Paper | Implementation and scope |
+|---|---|
+| §2, A.2, Eq 15 | care3r/data/esd_contact.py _load_contact_gt, _load_dperp, _get_views load annotated pixels, states and offline distances. Side measurements are 3D distances calibrated with a 9.20 mm shaft segment. No intercamera transform is required. |
+| §3.1, A.1 Eqs 8–10 | care3r/models/care3r_model.py Care3rModel, models/layers/scale_head.py and inference.py implement pointmaps from axial z and rays, poses and metric scaling. B.1's 1B initialization and four-H20 training schedule are outside scope. |
+| §3.2 Fig 4, Eqs 1–3, A.3–4 Eqs 16–27 | care3r/data/prepare_esd_contact.py lines 16–100 bilinear, unproject and distance_targets. Two rings, mask rejection, SVD oriented normal, ray intersection, anchor discriminant, positive larger root, projected clearance. The sidecar also computes an inverse-conditioning weighted median. The paper uses the nearest anchor in the training loss. |
+| §3.2–3.3 Eqs 4–7, A.1 Eqs 11–14, A.5–6 Eqs 28–38 | care3r/models/loss.py ContactPlaneLoss._ring_points, _fit_plane, _plane_at and forward use detached refits, state masks, nearest targets, Huber band, stability probes and optional floor. BladeMonotonicLoss._edges/_binned/forward measure shaft-relative shape. PointLoss and Care3rLoss handle point weights, normal supervision and normalization. The offline SVD is distinct from the loss-side robust covariance fit. |
+| §4, A.7 Eqs 39–41, B.3, D and F | docs/benchmark-plan.md describes the planned scorer. No released standalone contact scorer. Four clips include three stereo and one monocular. Axial median differences, clip AUC/AP, 0.5 mm or 1% operating points and profile dip are different from perpendicular supervision. Tissue deformation and scale confound axial gaps. Neither clearance nor resistance establishes applied pressure. |
+
+This exercise extends the offline geometric supervision stage itself to noisy, unlabeled phantom data. It does not claim to reproduce RGB inference or published results. Its targets are perpendicular distances and blade geometry in camera coordinates. The local crop, time-varying errors and downstream metrics are benchmark adaptations.

@@ -16,9 +16,9 @@ assert conf['environment']['gpus']==0 and 'environment' not in conf['verifier']
 assert (root/'environment/interpolant_matcher.py').read_text().split('    def recover')[0]==(a/'upstream-repo/module/interpolant_matcher.py').read_text().split('INTERP_MATCHER =')[0]
 assert (root/'environment/geometry.py').read_text().split('\n\n',1)[1] in (a/'upstream-repo/utils/geometry.py').read_text()
 manifest='\n'.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+str(p.relative_to(root)) for p in public if p.is_file())
-(a/'PUBLIC-HANDOFF.md').write_text('''# Round 1 public snapshot
+(a/'PUBLIC-HANDOFF.md').write_text('''# Round 2 public snapshot
 
-The task requires coupled calibration and conformational recovery through the existing decoder interface. The agent receives the instruction and the workspace built from environment. The task metadata selects two CPUs and no GPU. The sole smoke test exercises the decoder interface. The published files contain no source attribution, study identifiers, private paths, usernames, mirror addresses, seeds, test regimes or reference implementation. A scan of every task file, including the nonpublic solution and tests, found zero provenance or anonymity matches. All task files are text. There are no symlinks or archives in the task tree.
+The task requires joint recovery of cooperative motion and dual-channel calibration through the existing decoder interface. The agent receives the instruction and the workspace built from environment. The task metadata selects two CPUs and no GPU. The sole smoke test exercises the decoder interface. The published files contain no source attribution, study identifiers, private paths, usernames, mirror addresses, seeds, test regimes or reference implementation. A scan of every task file, including the nonpublic solution and tests, found zero provenance or anonymity matches. All task files are text. There are no symlinks or archives in the task tree.
 
 SHA-256 from the task root
 

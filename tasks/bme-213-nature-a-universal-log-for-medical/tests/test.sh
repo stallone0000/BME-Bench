@@ -1,12 +1,7 @@
 #!/usr/bin/env bash
-set -u
+set -uo pipefail
 
 mkdir -p /logs/verifier
-TMP_WORK="$(mktemp -d /tmp/bme213-verifier.XXXXXX)"
-cleanup() {
-    rm -rf "$TMP_WORK"
-}
-trap cleanup EXIT
 
 export OPENBLAS_NUM_THREADS=2
 export OMP_NUM_THREADS=2
@@ -14,19 +9,22 @@ export MKL_NUM_THREADS=2
 export TORCH_NUM_THREADS=2
 export PYTHONDONTWRITEBYTECODE=1
 
-python3 /tests/verify.py
+TMP_WORK_DIR="$(mktemp -d /tmp/bme213-verifier.XXXXXX)"
+cleanup() {
+    rm -rf "$TMP_WORK_DIR"
+}
+trap cleanup EXIT
+
+python3 /tests/grade.py
 rc=$?
 
-if [ ! -f /logs/verifier/reward.txt ] || [ ! -f /logs/verifier/results.json ]; then
-    cat <<EOF > /logs/verifier/results.json
-{
-  "counts": {"total": 1, "pass": 0, "fail": 1},
-  "reward": 0.0,
-  "families": {"verifier_runtime": {"total": 1, "pass": 0, "fail": 1}},
-  "cases": [{"family": "verifier_runtime", "name": "grader_execution", "status": "fail", "detail": "verify.py exited with rc=$rc without outputs"}]
-}
+if [[ ! -f /logs/verifier/reward.txt ]]; then
+    echo "0.0" > /logs/verifier/reward.txt
+fi
+if [[ ! -f /logs/verifier/results.json ]]; then
+    cat > /logs/verifier/results.json <<EOF
+{"counts": {"total": 1, "pass": 0, "fail": 1}, "reward": 0.0, "families": {"grader_runtime": {"total": 1, "pass": 0, "fail": 1}}, "cases": [{"family": "grader_runtime", "name": "grade_py_exit", "passed": false, "detail": "grade.py exited with code $rc without writing results.json"}]}
 EOF
-    printf '0.0\n' > /logs/verifier/reward.txt
 fi
 
 exit 0

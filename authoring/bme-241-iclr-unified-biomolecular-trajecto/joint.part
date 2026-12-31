@@ -1,0 +1,84 @@
+def identify(x,delta,y,sd,visible):
+    """Profile switch boundaries with shared readout bias and centered motion."""
+    n = len(y)
+    shape = (n,2,4,13,1)
+    var = sd.reshape(shape)**2+.035
+    valid = visible.reshape(shape)
+    r = (y-records(x)).reshape(n,2,4,13,3)
+    w = valid/var
+    for _ in range(3):
+        mu = (w*r).sum(3,keepdims=True)/(w.sum(3,keepdims=True)+1e-8)
+        w = valid/var/(1+(((r-mu)**2).sum(-1,keepdims=True)/var/18)**2)
+    # Dwell evidence includes local spin. Bound its influence because a
+    # coherent registration error can also explain a full run of observations.
+    basis = np.eye(4)
+    pair = (basis[:,None]-basis[None])[~np.eye(4,dtype=bool)]
+    states = np.concatenate([np.zeros((1,4)),basis,-basis,pair])
+    shifts = np.einsum('isc,ticjd->tscjd', np.stack([states>0,states<0]).astype(float),delta)
+    cent = shifts.mean(3)
+    cent -= cent.mean(2,keepdims=True)
+    margin = np.zeros((n+1,len(states)))
+    for i,sl in enumerate([slice(None,-1),slice(1,None)]):
+        for sign in range(2):
+            h = delta[sl,sign]
+            gain = (w[:,i]*h*(2*r[:,i]-h)).sum((2,3))
+            margin[sl] += np.clip(gain,-20,14) @ ((states if sign==0 else -states)>0).T
+    # Independent point errors yield a variance for the within-record contrast.
+    prec = w.sum(3)
+    wt = 1/(1/(prec[:,0]+1.e-8)+1/(prec[:,1]+1.e-8)+.018)
+    diff = mu[:,1,:,0]-mu[:,0,:,0]
+    def dist(direction):
+        sq = ((diff[:,None]-direction)**2).sum(-1)
+        return np.minimum(sq*wt.transpose(0,2,1),90).sum(-1)
+    stay = dist(cent[1:]-cent[:-1])
+    enter = dist(cent[1:])
+    leave = dist(-cent[:-1])
+    # An active state returns to rest before a new response.
+    cost = np.full_like(margin,1e9)
+    cost[0,0] = 0.
+    back = np.zeros_like(cost,int)
+    idx = np.arange(len(states))
+    for k in range(n):
+        idle = cost[k]+stay[k]
+        begin = cost[k,0]+enter[k]+11
+        end = cost[k]+leave[k]+11
+        end[0] = idle[0]
+        cost[k+1] = np.minimum(idle,begin)+.85-.085*margin[k+1]
+        back[k+1] = np.where(idle<=begin,idx,0)
+        last = end.argmin()
+        back[k+1,0] = last
+        cost[k+1,0] = end[last]
+    state = np.zeros(n+1,int)
+    for k in range(n,0,-1):
+        state[k-1] = back[k,state[k]]
+    return states[state]
+
+
+def response(x,delta,states,y,sd,visible):
+    # Estimate a separate amplitude per activated helix per dwell.
+    n = len(y)
+    shape = (n,2,4,13,1)
+    pred = delta[:,0]*(states>0)[...,None,None]+delta[:,1]*(states<0)[...,None,None]
+    shift = pred.reshape(n+1,52,3)
+    shift -= shift.mean(1,keepdims=True)
+    err = y-records(x+shift)
+    var = sd**2+.045
+    wt = visible/var/(1+(((err**2).sum(-1,keepdims=True)/var/14)**2))
+    z = records(shift).reshape(n,2,4,13,3)
+    a = np.zeros_like(states)
+    b = np.zeros_like(states)
+    for side,sl in enumerate((slice(None,-1),slice(1,None))):
+        h = wt.reshape(shape)[:,side]
+        a[sl] += (h*z[:,side]**2).sum((2,3))
+        b[sl] += (h*z[:,side]*err.reshape(z.shape)[:,side]).sum((2,3))
+    # Reconstruct the actual uncentered displacement before scaling.
+    pred = delta[:,0]*(states>0)[...,None,None]+delta[:,1]*(states<0)[...,None,None]
+    for c in range(4):
+        bounds = np.r_[0,1+np.flatnonzero(np.diff(states[:,c])),n+1]
+        for i,j in zip(bounds,bounds[1:]):
+            if states[i,c]:
+                adj = b[i:j,c].sum()/(65+a[i:j,c].sum())
+                pred[i:j,c] *= 1+np.clip(adj,-.21,.21)
+    return pred.reshape(x.shape)
+
+

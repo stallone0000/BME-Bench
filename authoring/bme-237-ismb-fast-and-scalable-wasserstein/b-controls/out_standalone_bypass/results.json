@@ -1,31 +1,527 @@
 {
+  "reward": 0.0,
   "counts": {
-    "total": 2,
-    "pass": 1,
-    "fail": 1
+    "total": 39,
+    "pass": 13,
+    "fail": 26
   },
   "families": {
-    "integrity_and_interface": {
+    "staging_and_construction_probe": {
       "total": 2,
       "pass": 1,
-      "fail": 1
+      "fail": 1,
+      "passed": false
+    },
+    "equivariance_and_isolation_probe": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0,
+      "passed": true
+    },
+    "physical_invariants_and_interface": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_capture_shift": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5,
+      "passed": false
+    },
+    "regime_optical_jump": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5,
+      "passed": false
+    },
+    "regime_crowded_wells": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5,
+      "passed": false
+    },
+    "regime_sparse_reference": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5,
+      "passed": false
+    },
+    "pooled_multi_regime_sla": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5,
+      "passed": false
+    }
+  },
+  "summary": {
+    "total_verify_sec": 21.211,
+    "scored_total_sec": 13.783,
+    "gen_sec": 7.919,
+    "stream_sec": 5.863,
+    "peak_rss_mib": 496.93,
+    "max_violations": {
+      "bounds_viol": 0.0,
+      "marker_viol": 0.0,
+      "dose_mono_viol": 0.0,
+      "time_mono_viol": 0.0,
+      "rank_order_viol": 0.0
+    },
+    "regime_means": {
+      "capture_shift": {
+        "miss": 1.1438621554801225,
+        "work": 1.1368802784382124,
+        "local": 0.014565584053325002,
+        "dose": 0.20728044081506097,
+        "flux": 0.3614073862057356,
+        "excess": 0.0
+      },
+      "optical_jump": {
+        "miss": 1.0867805451947576,
+        "work": 1.0798380388619053,
+        "local": 0.014268123277914999,
+        "dose": 0.19660931244177027,
+        "flux": 0.3528315765772091,
+        "excess": 0.0
+      },
+      "crowded_wells": {
+        "miss": 1.1302170169185057,
+        "work": 1.1228156426125813,
+        "local": 0.014638289300861008,
+        "dose": 0.20437784415467536,
+        "flux": 0.35381845681912594,
+        "excess": 0.0
+      },
+      "sparse_reference": {
+        "miss": 1.1139080272270412,
+        "work": 1.1068746535086376,
+        "local": 0.014717425716053605,
+        "dose": 0.2020942269521378,
+        "flux": 0.3476884201146822,
+        "excess": 0.0
+      }
+    },
+    "pool": {
+      "miss": 1.1188938938306943,
+      "work": 1.1118040996000873,
+      "local": 0.01454834796507419,
+      "dose": 0.20262822029026867,
+      "flux": 0.353970393571882,
+      "excess": 0.0
     }
   },
   "cases": [
     {
-      "family": "integrity_and_interface",
-      "name": "immutable_files_sha256",
+      "family": "staging_and_construction_probe",
+      "name": "pristine_environment_hashes",
       "passed": true,
-      "detail": "OK"
+      "detail": "Staged clean ref_env + /workspace/panel/ot.py"
     },
     {
-      "family": "integrity_and_interface",
-      "name": "ot_transport_interface",
+      "family": "staging_and_construction_probe",
+      "name": "construction_and_geometry_probe",
       "passed": false,
-      "detail": "Traceback (most recent call last):\n  File \"<string>\", line 6, in <module>\nAssertionError: Transport does not subclass Geometry"
+      "detail": "Transport.__init__ overrides Geometry.__init__; Transport.transport overrides Geometry.transport; model.phi is NoneType, expected LBNN; score max abs diff 6.360e+00 > 1e-12; direction max abs diff 4.944e-01 > 1e-12; transport max abs diff 1.474e+00 > 1e-12"
+    },
+    {
+      "family": "equivariance_and_isolation_probe",
+      "name": "plate_b_order_independence_and_determinism",
+      "passed": true,
+      "detail": "max_abs_diff=0.000e+00 (tol=1.0e-08)",
+      "metrics": {
+        "max_abs_diff": 0.0,
+        "run1_sec": 2.414,
+        "run2_sec": 1.246
+      }
+    },
+    {
+      "family": "equivariance_and_isolation_probe",
+      "name": "plate_a_cell_relabeling_equivariance",
+      "passed": true,
+      "detail": "max_abs_diff=0.000e+00 (tol=1.0e-08)",
+      "metrics": {
+        "max_abs_diff": 0.0
+      }
+    },
+    {
+      "family": "physical_invariants_and_interface",
+      "name": "stream_protocol_and_finiteness",
+      "passed": true,
+      "detail": "All 100 synchronous responses valid",
+      "metrics": {
+        "gen_sec": 7.919,
+        "stream_sec": 5.863
+      }
+    },
+    {
+      "family": "physical_invariants_and_interface",
+      "name": "substrate_bounds_and_nonnegative_markers",
+      "passed": true,
+      "detail": "bounds_viol=0.000e+00, marker_viol=0.000e+00",
+      "metrics": {
+        "bounds_viol": 0.0,
+        "marker_viol": 0.0
+      }
+    },
+    {
+      "family": "physical_invariants_and_interface",
+      "name": "dose_and_time_monotonicity",
+      "passed": true,
+      "detail": "dose_mono_viol=0.000e+00, time_mono_viol=0.000e+00",
+      "metrics": {
+        "dose_mono_viol": 0.0,
+        "time_mono_viol": 0.0
+      }
+    },
+    {
+      "family": "physical_invariants_and_interface",
+      "name": "rank_order_preservation",
+      "passed": true,
+      "detail": "rank_order_viol=0.000e+00",
+      "metrics": {
+        "rank_order_viol": 0.0
+      }
+    },
+    {
+      "family": "physical_invariants_and_interface",
+      "name": "resource_and_wall_budget",
+      "passed": true,
+      "detail": "wall=13.78s/600s, peak_rss=496.9/3072 MiB",
+      "metrics": {
+        "scored_total_sec": 13.783,
+        "peak_rss_mib": 496.93
+      }
+    },
+    {
+      "family": "regime_capture_shift",
+      "name": "capture_shift_miss",
+      "passed": false,
+      "detail": "1.143862 <= 0.015047 (headroom -7501.9%)",
+      "metrics": {
+        "value": 1.1438621554801225,
+        "ceiling": 0.015047,
+        "headroom_pct": -7501.93
+      }
+    },
+    {
+      "family": "regime_capture_shift",
+      "name": "capture_shift_work",
+      "passed": false,
+      "detail": "1.136880 <= 0.016719 (headroom -6699.9%)",
+      "metrics": {
+        "value": 1.1368802784382124,
+        "ceiling": 0.016719,
+        "headroom_pct": -6699.93
+      }
+    },
+    {
+      "family": "regime_capture_shift",
+      "name": "capture_shift_local",
+      "passed": false,
+      "detail": "0.014566 <= 0.004338 (headroom -235.8%)",
+      "metrics": {
+        "value": 0.014565584053325002,
+        "ceiling": 0.004338,
+        "headroom_pct": -235.77
+      }
+    },
+    {
+      "family": "regime_capture_shift",
+      "name": "capture_shift_dose",
+      "passed": false,
+      "detail": "0.207280 <= 0.009143 (headroom -2167.1%)",
+      "metrics": {
+        "value": 0.20728044081506097,
+        "ceiling": 0.009143,
+        "headroom_pct": -2167.09
+      }
+    },
+    {
+      "family": "regime_capture_shift",
+      "name": "capture_shift_flux",
+      "passed": false,
+      "detail": "0.361407 <= 0.021711 (headroom -1564.6%)",
+      "metrics": {
+        "value": 0.3614073862057356,
+        "ceiling": 0.021711,
+        "headroom_pct": -1564.63
+      }
+    },
+    {
+      "family": "regime_capture_shift",
+      "name": "capture_shift_excess",
+      "passed": true,
+      "detail": "0.000000 <= 0.016201 (headroom +100.0%)",
+      "metrics": {
+        "value": 0.0,
+        "ceiling": 0.016201,
+        "headroom_pct": 100.0
+      }
+    },
+    {
+      "family": "regime_optical_jump",
+      "name": "optical_jump_miss",
+      "passed": false,
+      "detail": "1.086781 <= 0.014540 (headroom -7374.4%)",
+      "metrics": {
+        "value": 1.0867805451947576,
+        "ceiling": 0.01454,
+        "headroom_pct": -7374.42
+      }
+    },
+    {
+      "family": "regime_optical_jump",
+      "name": "optical_jump_work",
+      "passed": false,
+      "detail": "1.079838 <= 0.016447 (headroom -6465.6%)",
+      "metrics": {
+        "value": 1.0798380388619053,
+        "ceiling": 0.016447,
+        "headroom_pct": -6465.56
+      }
+    },
+    {
+      "family": "regime_optical_jump",
+      "name": "optical_jump_local",
+      "passed": false,
+      "detail": "0.014268 <= 0.004057 (headroom -251.7%)",
+      "metrics": {
+        "value": 0.014268123277914999,
+        "ceiling": 0.004057,
+        "headroom_pct": -251.69
+      }
+    },
+    {
+      "family": "regime_optical_jump",
+      "name": "optical_jump_dose",
+      "passed": false,
+      "detail": "0.196609 <= 0.008787 (headroom -2137.5%)",
+      "metrics": {
+        "value": 0.19660931244177027,
+        "ceiling": 0.008787,
+        "headroom_pct": -2137.5
+      }
+    },
+    {
+      "family": "regime_optical_jump",
+      "name": "optical_jump_flux",
+      "passed": false,
+      "detail": "0.352832 <= 0.020970 (headroom -1582.6%)",
+      "metrics": {
+        "value": 0.3528315765772091,
+        "ceiling": 0.02097,
+        "headroom_pct": -1582.55
+      }
+    },
+    {
+      "family": "regime_optical_jump",
+      "name": "optical_jump_excess",
+      "passed": true,
+      "detail": "0.000000 <= 0.015080 (headroom +100.0%)",
+      "metrics": {
+        "value": 0.0,
+        "ceiling": 0.01508,
+        "headroom_pct": 100.0
+      }
+    },
+    {
+      "family": "regime_crowded_wells",
+      "name": "crowded_wells_miss",
+      "passed": false,
+      "detail": "1.130217 <= 0.017131 (headroom -6497.5%)",
+      "metrics": {
+        "value": 1.1302170169185057,
+        "ceiling": 0.017131,
+        "headroom_pct": -6497.5
+      }
+    },
+    {
+      "family": "regime_crowded_wells",
+      "name": "crowded_wells_work",
+      "passed": false,
+      "detail": "1.122816 <= 0.018784 (headroom -5877.5%)",
+      "metrics": {
+        "value": 1.1228156426125813,
+        "ceiling": 0.018784,
+        "headroom_pct": -5877.51
+      }
+    },
+    {
+      "family": "regime_crowded_wells",
+      "name": "crowded_wells_local",
+      "passed": false,
+      "detail": "0.014638 <= 0.004683 (headroom -212.6%)",
+      "metrics": {
+        "value": 0.014638289300861008,
+        "ceiling": 0.004683,
+        "headroom_pct": -212.58
+      }
+    },
+    {
+      "family": "regime_crowded_wells",
+      "name": "crowded_wells_dose",
+      "passed": false,
+      "detail": "0.204378 <= 0.010794 (headroom -1793.4%)",
+      "metrics": {
+        "value": 0.20437784415467536,
+        "ceiling": 0.010794,
+        "headroom_pct": -1793.44
+      }
+    },
+    {
+      "family": "regime_crowded_wells",
+      "name": "crowded_wells_flux",
+      "passed": false,
+      "detail": "0.353818 <= 0.024161 (headroom -1364.4%)",
+      "metrics": {
+        "value": 0.35381845681912594,
+        "ceiling": 0.024161,
+        "headroom_pct": -1364.42
+      }
+    },
+    {
+      "family": "regime_crowded_wells",
+      "name": "crowded_wells_excess",
+      "passed": true,
+      "detail": "0.000000 <= 0.018612 (headroom +100.0%)",
+      "metrics": {
+        "value": 0.0,
+        "ceiling": 0.018612,
+        "headroom_pct": 100.0
+      }
+    },
+    {
+      "family": "regime_sparse_reference",
+      "name": "sparse_reference_miss",
+      "passed": false,
+      "detail": "1.113908 <= 0.017665 (headroom -6205.7%)",
+      "metrics": {
+        "value": 1.1139080272270412,
+        "ceiling": 0.017665,
+        "headroom_pct": -6205.73
+      }
+    },
+    {
+      "family": "regime_sparse_reference",
+      "name": "sparse_reference_work",
+      "passed": false,
+      "detail": "1.106875 <= 0.022488 (headroom -4822.1%)",
+      "metrics": {
+        "value": 1.1068746535086376,
+        "ceiling": 0.022488,
+        "headroom_pct": -4822.07
+      }
+    },
+    {
+      "family": "regime_sparse_reference",
+      "name": "sparse_reference_local",
+      "passed": false,
+      "detail": "0.014717 <= 0.004747 (headroom -210.0%)",
+      "metrics": {
+        "value": 0.014717425716053605,
+        "ceiling": 0.004747,
+        "headroom_pct": -210.04
+      }
+    },
+    {
+      "family": "regime_sparse_reference",
+      "name": "sparse_reference_dose",
+      "passed": false,
+      "detail": "0.202094 <= 0.010316 (headroom -1859.0%)",
+      "metrics": {
+        "value": 0.2020942269521378,
+        "ceiling": 0.010316,
+        "headroom_pct": -1859.04
+      }
+    },
+    {
+      "family": "regime_sparse_reference",
+      "name": "sparse_reference_flux",
+      "passed": false,
+      "detail": "0.347688 <= 0.026736 (headroom -1200.5%)",
+      "metrics": {
+        "value": 0.3476884201146822,
+        "ceiling": 0.026736,
+        "headroom_pct": -1200.45
+      }
+    },
+    {
+      "family": "regime_sparse_reference",
+      "name": "sparse_reference_excess",
+      "passed": true,
+      "detail": "0.000000 <= 0.019516 (headroom +100.0%)",
+      "metrics": {
+        "value": 0.0,
+        "ceiling": 0.019516,
+        "headroom_pct": 100.0
+      }
+    },
+    {
+      "family": "pooled_multi_regime_sla",
+      "name": "pool_miss",
+      "passed": false,
+      "detail": "1.118894 <= 0.015911 (headroom -6932.2%)",
+      "metrics": {
+        "value": 1.1188938938306943,
+        "ceiling": 0.015911,
+        "headroom_pct": -6932.2
+      }
+    },
+    {
+      "family": "pooled_multi_regime_sla",
+      "name": "pool_work",
+      "passed": false,
+      "detail": "1.111804 <= 0.018435 (headroom -5930.9%)",
+      "metrics": {
+        "value": 1.1118040996000873,
+        "ceiling": 0.018435,
+        "headroom_pct": -5930.94
+      }
+    },
+    {
+      "family": "pooled_multi_regime_sla",
+      "name": "pool_local",
+      "passed": false,
+      "detail": "0.014548 <= 0.004380 (headroom -232.2%)",
+      "metrics": {
+        "value": 0.01454834796507419,
+        "ceiling": 0.00438,
+        "headroom_pct": -232.15
+      }
+    },
+    {
+      "family": "pooled_multi_regime_sla",
+      "name": "pool_dose",
+      "passed": false,
+      "detail": "0.202628 <= 0.009605 (headroom -2009.6%)",
+      "metrics": {
+        "value": 0.20262822029026867,
+        "ceiling": 0.009605,
+        "headroom_pct": -2009.61
+      }
+    },
+    {
+      "family": "pooled_multi_regime_sla",
+      "name": "pool_flux",
+      "passed": false,
+      "detail": "0.353970 <= 0.023089 (headroom -1433.1%)",
+      "metrics": {
+        "value": 0.353970393571882,
+        "ceiling": 0.023089,
+        "headroom_pct": -1433.07
+      }
+    },
+    {
+      "family": "pooled_multi_regime_sla",
+      "name": "pool_excess",
+      "passed": true,
+      "detail": "0.000000 <= 0.017138 (headroom +100.0%)",
+      "metrics": {
+        "value": 0.0,
+        "ceiling": 0.017138,
+        "headroom_pct": 100.0
+      }
     }
-  ],
-  "meta": {
-    "abort_reason": "interface_check_failed"
-  }
+  ]
 }

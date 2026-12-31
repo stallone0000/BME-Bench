@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-241-iclr-unified-biomolecular-trajecto",
+  "gate_mode": "sol62_medium_x1",
+  "round": 1,
+  "updated_utc": "2026-12-31T06:02:08+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-241-iclr-unified-bio-r1-a1-1798696170/bme-241-iclr-unified-biomolecula__cuWT7ac",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 44,
+      "verifier_summary": "s\": {\n    \"pooled\": {\n      \"obs_frame\": 0.446,\n      \"fast_motion\": 0.355,\n      \"quiet_motion\": 0.19,\n      \"contact_disagreement\": 0.00591,\n      \"chain_gaps\": 0.324\n    },\n    \"regime\": {\n      \"obs_frame\": 0.47,\n      \"fast_motion\": 0.369,\n      \"quiet_motion\": 0.195,\n      \"contact_disagreement\": 0.00613,\n      \"chain_gaps\": 0.329\n    }\n  },\n  \"determinism\": {\n    \"passed\": true,\n    \"max_abs_diff_v\": 0.0,\n    \"max_abs_diff_den\": 0.0,\n    \"detail\": \"ok\"\n  },\n  \"memory\": {\n    \"peak_mib\": 974.45,\n    \"limit_mib\": 3072.0,\n    \"passed\": true\n  },\n  \"elapsed_sec\": 240.471,\n  \"reward\": 1.0\n}\n",
+      "command_executions": 34,
+      "reasoning_output_tokens": 4933,
+      "solve_postmortem": "Total completed items: 4 agent messages, 17 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and starter code, then implement the recovery method and run the smoke check on two CPU cores.\n[msg 2] The contract gives two useful signals. The paired readouts share the same chain offsets, so their difference helps isolate motion. Each chain’s rigid geometry also provides a way to estimate detector gain across records.\n[msg 3] The contract gives two useful signals. The paired readouts share the same chain offsets, so their difference helps isolate motion. Each chain’s rigid geometry also provides a way to estimate detector gain across records.\n[msg 4] The decoder now fits detector calibration and compares paired screw states while accounting for registration offsets. On synthetic trajectories, the paired-state fit improved episode recovery. I’ll check determinism, rigid geometry, and runtime next.\n[msg 5] Implemented `INTERP_MATCHER.recover` and both fields for the existing drift update. The decoder estimates detector gain, separates registration offsets from screw motion, and reconstructs rigid helices in each record’s physical frame.\n\n`python3 smoke.py` passed on two CPU cores. A synthetic check also passed the geometry constraints and reproduced both fields exactly after an intervening call. The higher-noise synthetic case exceeded the quiet-mo\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; cat CONTRACT.md; cat interpolant_matcher.py; cat smoke.py'\n  [exit=0] /bin/bash -lc 'cat decoder.py geometry.py; lscpu | head -25; taskset -pc $$; ls /workspace -a'\n  [exit=127] /bin/bash -lc \"python - <<'PY' import numpy as np from threadpoolctl import threadpool_info print(threadpool_info()) PY\"\n  [exit=0] /bin/bash -lc \"cat > recovery.py <<'PY' import numpy as np from scipy.linalg import solveh_banded from scipy.spatial.transform import Rotation from scipy.special import expit  _I =\n  [exit=0] /bin/bash -lc \"cat >> recovery.py <<'PY'   def _profile(mean, weight, rotation_weight, center, orient, linear, angular,              pose, translation, fault_scale, iteration):    \n  [exit=0] /bin/bash -lc \"cat >> recovery.py <<'PY'   def _separate(points, reference):     \\\"\\\"\\\"Resolve inter-chain clashes by minimal rigid translations.\\\"\\\"\\\"     for _ in range(60):     \n  [exit=0] /bin/bash -lc \"cat > /tmp/check_bundle.py <<'PY' import time import numpy as np from scipy.spatial.transform import Rotation from recovery import reconstruct from geometry import k\n  [exit=0] /bin/bash -lc \"cp recovery.py /tmp/recovery_base.py sed -i '/state\\\\[:, 3:\\\\] \\\\*= goal/i\\\\    if __debug__ and False:\\\\n        pass' recovery.py PYTHONPATH=/workspace OPENBLAS_NU\n  [exit=0] /bin/bash -lc \"cp /tmp/check_bundle.py /tmp/check_bundle2.py sed -i 's/\\\\[\\\\[-5,-5,0\\\\],\\\\[-5,5,0\\\\],\\\\[5,-5,0\\\\],\\\\[5,5,0\\\\]\\\\]/[[-6,-6,0],[-6,6,0],[6,-6,0],[6,6,0]]/; s/normal(0,\n  [exit=0] /bin/bash -lc \"date -u; sed -n '155,231p' recovery.py\"\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('recovery.py') s=p.read_text() start=s.index('def _profile') s=s[:start]+'''def _offset_model(residual, axis, precis\n  [exit=0] /bin/bash -lc 'for i in 28 29; do PYTHONPATH=/workspace OPENBLAS_NUM_THREADS=1 taskset -c 0,1 python3 /tmp/check_bundle2.py \"$i\"; python3 - <<'\"'PY' import numpy as np a=np.load('/\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('recovery.py') s=p.read_text().r",
+      "elapsed_sec": 758.58,
+      "job_name": "bme-sol-bme-241-iclr-unified-bio-r1-a1-1798696170",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 1
+    }
+  ]
+}

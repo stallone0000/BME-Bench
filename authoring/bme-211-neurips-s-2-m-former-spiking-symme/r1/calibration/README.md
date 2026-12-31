@@ -1,0 +1,3 @@
+# Calibration history
+
+These are exploratory outputs, excluded from the final assertions. Some runs deliberately measure new losses against the preceding thresholds. The earlier six-runs batch used raw class scores. The precopyedit directory includes the raw ten-recording contact pilot with base 360774980. The older host wrapper changed during those commands and reported an error after the in-container verifier completed. The final runs used the fixed wrapper, fresh processes and separate logs. Use ../final and ../check.py for acceptance evidence. No calibration result substitutes for a final control.

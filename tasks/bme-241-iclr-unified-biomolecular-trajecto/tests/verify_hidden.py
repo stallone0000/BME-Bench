@@ -4,6 +4,7 @@
 import ast
 import contextlib
 import hashlib
+from functools import lru_cache
 import io
 import json
 import math
@@ -50,25 +51,25 @@ N_SITES = 52
 N_CHAINS = 4
 RES_PER_CHAIN = 13
 B_BANK = 256
-CASES_PER_REGIME = 64
+CASES_PER_REGIME = 32
 MAX_MEM_MIB = 3072.0
 
 POOLED_CEILINGS = {
-    "obs_frame": 0.446,
-    "fast_motion": 0.355,
-    "quiet_motion": 0.190,
-    "contact_disagreement": 0.00591,
-    "chain_gaps": 0.324,
+    "obs_frame": 0.405,
+    "fast_motion": 0.323,
+    "quiet_motion": 0.185,
+    "contact_distance": 0.244,
+    "chain_gaps": 0.298,
 }
 REGIME_CEILINGS = {
-    "obs_frame": 0.470,
-    "fast_motion": 0.369,
-    "quiet_motion": 0.195,
-    "contact_disagreement": 0.00613,
-    "chain_gaps": 0.329,
+    "obs_frame": 0.422,
+    "fast_motion": [0.322, 0.330, 0.333, 0.350, 0.318, 0.369],
+    "quiet_motion": 0.191,
+    "contact_distance": 0.253,
+    "chain_gaps": 0.310,
 }
 
-MASTER_SEED = 2026123099
+MASTER_SEED = 92381297
 
 REGIME_SPECS = [
     {
@@ -77,8 +78,6 @@ REGIME_SPECS = [
         "t_mode": "uniform",
         "g_blocks": 3,
         "g_range": (0.83, 1.17),
-        "g_min_jump": 0.09,
-        "n_exc": (2, 3),
         "exc_len": (7, 13),
         "n_pfault": (2, 3),
         "pfault_len": (6, 12),
@@ -94,14 +93,11 @@ REGIME_SPECS = [
         "force_overlap": True,
     },
     {
-        "name": "R1_gain_jumps_anisotropic",
+        "name": "R1_multiaxial_recalibration",
         "sigma_range": (0.68, 0.88),
         "t_mode": "uniform",
         "g_blocks": 5,
         "g_range": (0.82, 1.18),
-        "g_extreme": True,
-        "g_min_jump": 0.14,
-        "n_exc": (2, 3),
         "exc_len": (7, 12),
         "n_pfault": (2, 3),
         "pfault_len": (6, 11),
@@ -117,13 +113,11 @@ REGIME_SPECS = [
         "force_overlap": False,
     },
     {
-        "name": "R2_screw_vs_axial_fault",
+        "name": "R2_counterfeit_screw",
         "sigma_range": (0.68, 0.88),
         "t_mode": "uniform",
         "g_blocks": 3,
         "g_range": (0.83, 1.17),
-        "g_min_jump": 0.09,
-        "n_exc": (3, 4),
         "exc_len": (7, 13),
         "n_pfault": (3, 4),
         "pfault_len": (7, 13),
@@ -140,18 +134,16 @@ REGIME_SPECS = [
     },
     {
         "name": "R3_low_t_heavy_outliers",
-        "sigma_range": (0.78, 0.98),
+        "sigma_range": (0.69, 0.89),
         "t_mode": "low_skew",
         "g_blocks": 3,
         "g_range": (0.83, 1.17),
-        "g_min_jump": 0.09,
-        "n_exc": (2, 3),
         "exc_len": (7, 12),
         "n_pfault": (2, 2),
         "pfault_len": (6, 11),
         "p_reg1": 0.15,
-        "p_out_a": 0.042,
-        "p_out_t": 0.042,
+        "p_out_a": 0.036,
+        "p_out_t": 0.036,
         "out_mag": (5.0, 12.9),
         "n_gaps": (3, 3),
         "gap_len": (6, 10),
@@ -166,8 +158,6 @@ REGIME_SPECS = [
         "t_mode": "uniform",
         "g_blocks": 3,
         "g_range": (0.83, 1.17),
-        "g_min_jump": 0.09,
-        "n_exc": (2, 2),
         "exc_len": (7, 12),
         "n_pfault": (2, 2),
         "pfault_len": (6, 11),
@@ -188,8 +178,6 @@ REGIME_SPECS = [
         "t_mode": "wide",
         "g_blocks": 4,
         "g_range": (0.82, 1.18),
-        "g_min_jump": 0.10,
-        "n_exc": (3, 3),
         "exc_len": (6, 12),
         "n_pfault": (2, 3),
         "pfault_len": (6, 11),
@@ -350,7 +338,7 @@ def build_bundle_ref(rng: np.random.Generator) -> np.ndarray:
         sx = rng.uniform(5.85, 6.65)
         sy = rng.uniform(5.85, 6.65)
         base_pos = [(-sx, -sy), (-sx, sy), (sx, -sy), (sx, sy)]
-        antiparallel = rng.random() < 0.65
+        antiparallel = rng.random() < 0.38
         chains = []
         for c in range(N_CHAINS):
             r = rng.uniform(2.24, 2.32)
@@ -568,13 +556,23 @@ def schedule_disjoint_intervals(
     return intervals
 
 
+@lru_cache(maxsize=1)
+def sampling_operator():
+    # Use an independent instance of the immutable upstream implementation.
+    prefix = (WORKSPACE / "interpolant_matcher.py").read_bytes()[:MATCHER_PREFIX_LEN]
+    assert hashlib.sha256(prefix).hexdigest() == MATCHER_PREFIX_SHA256
+    scope = {}
+    exec(compile(prefix, "<bridge>", "exec"), scope)
+    return scope["StochasticInterpolantMatcher"]()
+
+
 def generate_case(regime_idx: int, case_idx: int) -> dict:
     """Generate one completely self-contained hidden test case strictly from CONTRACT.md."""
     spec = REGIME_SPECS[regime_idx]
     ss = np.random.SeedSequence([MASTER_SEED, regime_idx, case_idx])
     rng = np.random.default_rng(ss)
 
-    for _outer in range(25):
+    for _outer in range(100):
         ref = build_bundle_ref(rng)
         ref_chains = ref.reshape(N_CHAINS, RES_PER_CHAIN, 3)
         ref_means = ref_chains.mean(axis=1)  # (4, 3)
@@ -644,46 +642,34 @@ def generate_case(regime_idx: int, case_idx: int) -> dict:
             gap_episodes.append((gs, ge, gc))
             chain_missing[gs:ge, gc] = True
 
-        # Schedule reversible single-helix screw excursions on X_phys (conformations 1..144)
+        # At least one private switch and one concerted response per case.
         X_phys = X_rest.copy()
-        n_exc = int(rng.integers(spec["n_exc"][0], spec["n_exc"][1] + 1))
         exc_intervals = schedule_disjoint_intervals(
-            rng, n_exc, spec["exc_len"], t_min=8, t_max=F_FRAMES - 8, min_gap=5
+            rng, 4, spec["exc_len"], t_min=8, t_max=F_FRAMES - 8, min_gap=5
         )
         exc_episodes = []
-        for es, ee in exc_intervals:
-            # Pick a chain that is NOT missing during [es-1, ee]
-            cand_chains = [
-                c
-                for c in rng.permutation(N_CHAINS)
-                if not np.any(chain_missing[max(0, es - 1) : min(F_FRAMES, ee + 1), c])
-            ]
-            if not cand_chains:
-                cand_chains = list(rng.permutation(N_CHAINS))
-            placed = False
-            for c_exc in cand_chains:
-                for sign in rng.permutation([-1.0, 1.0]):
-                    amp = rng.uniform(2.15, 3.40)
-                    pitch = rng.uniform(0.11, 0.175)
-                    d = float(sign * amp)
-                    theta = float(pitch * d)
-                    trial = X_phys[es:ee].copy()
-                    sl = slice(13 * c_exc, 13 * (c_exc + 1))
-                    sub = trial[:, sl, :]  # (L, 13, 3)
+        paired = rng.permutation([True, True, False, False])
+        for (es, ee), coupled in zip(exc_intervals, paired):
+            available = np.flatnonzero(~chain_missing[es-1:ee+1].any(0))
+            if len(available) < 1 + int(coupled):
+                break
+            for _ in range(16):
+                chains = rng.choice(available, size=1+int(coupled), replace=False)
+                sign = rng.choice([-1., 1.])
+                trial = X_rest[es:ee].copy()
+                for c in chains:
+                    d = sign * rng.uniform(2.15, 3.4)
+                    pitch = rng.uniform(.11, .175)
+                    sub = trial[:, 13*c:13*c+13]
                     mu = sub.mean(axis=1, keepdims=True)
-                    u = helix_axis(sub)  # (L, 3)
-                    R_screw = rodrigues_row(theta * u)  # (L, 3, 3)
-                    sub_new = np.einsum("lrj,ljk->lrk", sub - mu, R_screw) + mu + (d * u)[:, None, :]
-                    trial[:, sl, :] = sub_new
-                    if min_pairwise_dist_frames(trial) >= 3.20:
-                        X_phys[es:ee] = trial
-                        exc_episodes.append((es, ee, int(c_exc), d, pitch))
-                        placed = True
-                        break
-                if placed:
+                    u = helix_axis(sub)
+                    sub[:] = (sub-mu) @ rodrigues_row(pitch*d*u) + mu + (d*u)[:,None]
+                    sign *= -1
+                if min_pairwise_dist_frames(trial) >= 3.20:
+                    X_phys[es:ee] = trial
+                    exc_episodes.append((es, ee, chains))
                     break
-
-        if min_pairwise_dist_frames(X_phys) < 3.15:
+        if len(exc_episodes) != 4:
             continue
 
         # Build record-level clean start S[k] and endpoint G[k] in record k's own frame
@@ -696,7 +682,7 @@ def generate_case(regime_idx: int, case_idx: int) -> dict:
         # Interpolation times t in (0.09, 0.91) strictly, sigma <= 1.0
         sigma = float(rng.uniform(spec["sigma_range"][0], spec["sigma_range"][1]))
         if spec["t_mode"] == "low_skew":
-            low_mask = rng.random(F_FRAMES) < 0.65
+            low_mask = rng.random(F_FRAMES) < 0.38
             t_vals = np.where(
                 low_mask,
                 rng.uniform(0.11, 0.34, size=F_FRAMES),
@@ -719,8 +705,15 @@ def generate_case(regime_idx: int, case_idx: int) -> dict:
             A[out_a_mask] += dirs * mags
 
         # Acquisition Step 2: Bridge draw + sparse outliers on intermediate alone
-        bridge_std = sigma * np.sqrt(t_arr * (1.0 - t_arr))
-        A_t = (1.0 - t_arr) * A + t_arr * G + rng.normal(size=G.shape) * bridge_std
+        import torch
+        bridge = sampling_operator()
+        # Local RNG scope so generation does not alter the caller's torch state.
+        with torch.random.fork_rng(devices=[]):
+            torch.random.default_generator.manual_seed(int(rng.integers(2**62)))
+            sample, _ = bridge.sample_xt(
+                torch.from_numpy(A.reshape(-1,3)), torch.from_numpy(G.reshape(-1,3)),
+                torch.from_numpy(t_vals.repeat(N_SITES)), sigma)
+            A_t = sample.numpy().reshape(G.shape)
         out_t_mask = rng.random((F_FRAMES, N_SITES)) < spec["p_out_t"]
         if np.any(out_t_mask):
             n_ot = int(np.sum(out_t_mask))
@@ -740,68 +733,62 @@ def generate_case(regime_idx: int, case_idx: int) -> dict:
                 A[k, sl] += vec
                 A_t[k, sl] += vec
 
-        # Acquisition Step 3b: Persistent axial registration fault (NO spin) in BOTH draws
+        # Acquisition Step 3b: Persistent screw-like registration fault in BOTH draws
         n_pf = int(rng.integers(spec["n_pfault"][0], spec["n_pfault"][1] + 1))
         pf_intervals = schedule_disjoint_intervals(
             rng, n_pf, spec["pfault_len"], t_min=4, t_max=F_FRAMES - 4, min_gap=4
         )
         # Optionally align one persistent fault to overlap a real excursion on another chain
         if spec.get("force_overlap") and exc_episodes and pf_intervals:
-            es0, ee0, c_exc0, _, _ = exc_episodes[0]
+            es0, ee0, _ = exc_episodes[0]
             pf_len0 = pf_intervals[0][1] - pf_intervals[0][0]
             ov_start = max(2, min(F_FRAMES - pf_len0 - 2, es0 - 2))
             pf_intervals[0] = (ov_start, ov_start + pf_len0)
 
         for p_idx, (ps, pe) in enumerate(pf_intervals):
             if spec.get("force_overlap") and p_idx == 0 and exc_episodes:
-                others = [c for c in range(N_CHAINS) if c != exc_episodes[0][2]]
+                others = [c for c in range(N_CHAINS) if c not in exc_episodes[0][2]]
                 c_pf = int(rng.choice(others))
             else:
                 c_pf = int(rng.integers(0, N_CHAINS))
             sign = float(rng.choice([-1.0, 1.0]))
             d_pf = sign * float(rng.uniform(2.15, 3.40))
             sl = slice(13 * c_pf, 13 * (c_pf + 1))
-            for k in range(ps, pe):
-                u_k = helix_axis(G[k, sl])
-                shift = d_pf * u_k
-                A[k, sl] += shift
-                A_t[k, sl] += shift
+            # Local coordinate registration is wrong in both views.
+            # The same affine map applies even on a transition boundary.
+            u = helix_axis(G[ps:pe, sl])
+            pitch = rng.uniform(.105, .18) if rng.random() < (.95 if regime_idx == 2 else .70) else 0.
+            rot = rodrigues_row(pitch*d_pf*u)
+            pivot = G[ps:pe,sl].mean(1,keepdims=True)
+            for view in (A, A_t):
+                sub = view[ps:pe,sl]
+                sub[:] = (sub-pivot) @ rot + pivot + (d_pf*u)[:,None]
 
-        # Acquisition Step 4: Block-constant 3-component detector gain g[k] in [0.82, 1.18]
-        n_gb = spec["g_blocks"]
-        # Partition 144 frames into n_gb blocks of length >= 18
-        min_blen = 18
-        rem = F_FRAMES - n_gb * min_blen
-        splits = np.sort(rng.integers(0, rem + 1, size=n_gb - 1)) if n_gb > 1 else np.array([], dtype=int)
-        parts = np.diff(np.concatenate([[0], splits, [rem]])) + min_blen
-        g_arr = np.ones((F_FRAMES, 3), dtype=np.float64)
-        lo_g, hi_g = spec["g_range"]
-        prev_g = None
-        cursor = 0
-        for blen in parts:
-            for _ in range(100):
-                if spec.get("g_extreme"):
-                    # Strong anisotropic gain near contract bounds [0.82, 0.90] U [1.10, 1.18]
-                    g_b = np.array(
-                        [
-                            rng.uniform(0.82, 0.89) if rng.random() < 0.5 else rng.uniform(1.11, 1.18)
-                            for _ in range(3)
-                        ]
-                    )
-                    if np.ptp(g_b) < 0.14:
-                        continue
-                else:
-                    g_b = rng.uniform(lo_g, hi_g, size=3)
-                    if np.ptp(g_b) < 0.08:
-                        continue
-                if prev_g is None or np.max(np.abs(g_b - prev_g)) >= spec["g_min_jump"]:
-                    break
-            g_arr[cursor : cursor + blen] = g_b
-            prev_g = g_b
-            cursor += blen
+        # Two independently changing detector calibrations.
+        def blocks(count):
+            rest = F_FRAMES - 18*count
+            lengths = 18 + rng.multinomial(rest, np.full(count,1/count))
+            return np.repeat(np.arange(count), lengths)
 
-        y0 = b_rec[:, None, :] + g_arr[:, None, :] * (A - b_rec[:, None, :])
-        yt = b_rec[:, None, :] + g_arr[:, None, :] * (A_t - b_rec[:, None, :])
+        count = spec["g_blocks"]
+        idx = blocks(count)
+        bases = random_so3_batch(rng,count)
+        scales = rng.uniform(*spec["g_range"],size=(count,3))
+        scales[:,0] = rng.uniform(.82,.90,count)
+        scales[:,1] = rng.uniform(1.10,1.18,count)
+        H = (bases * scales[:,None,:]) @ bases.transpose(0,2,1)
+        H = H[idx]
+        count = [4, 4, 3, 3, 4, 5][regime_idx]
+        idx = blocks(count)
+        basis = random_so3_batch(rng,count)
+        stretches = rng.uniform(.89,1.11,(count,3))
+        W = (basis * stretches[:,None,:]) @ basis.transpose(0,2,1)
+        axes = random_so3_batch(rng,count)[:,0]
+        D = (W @ rodrigues_row(axes*rng.uniform(.07,.23,(count,1))))[idx]
+        offsets = random_so3_batch(rng,count)[:,0]*rng.uniform(.6,2.6,(count,1))
+        b = b_rec[:,None,:]
+        y0 = b + (A-b) @ H
+        yt = b + (A_t-b) @ H @ D + offsets[idx,None,:]
 
         # Acquisition Step 5: Missingness mask (whole-chain gaps + optional sparse site drops)
         mask = np.ones((F_FRAMES, N_SITES), dtype=bool)
@@ -1037,12 +1024,13 @@ def score_case(
     # Lexicographical sort by (L(T,k,c), k, c): since flat index is 4*k + c, mergesort/stable preserves (k, c)
     order = np.argsort(LT_flat, kind="mergesort")
     quiet_motion = float(np.mean(LE_flat[order[:284]]))
-    fast_motion = float(np.mean(LE_flat[order[-114:]]))
+    fast_motion = float(np.mean(LE_flat[order[-64:]]))
 
-    # 4. Contact disagreement (unaligned float64, strict < 10.0, inter-chain i < j)
-    dG = np.sum((G[:, _INTER_I, :] - G[:, _INTER_J, :]) ** 2, axis=-1) < 100.0
-    dP = np.sum((P[:, _INTER_I, :] - P[:, _INTER_J, :]) ** 2, axis=-1) < 100.0
-    contact_disagreement = float(np.mean(dG != dP))
+    # Symmetric union penalizes spurious as well as lost contacts.
+    dG = np.linalg.norm(G[:, _INTER_I] - G[:, _INTER_J],axis=-1)
+    dP = np.linalg.norm(P[:, _INTER_I] - P[:, _INTER_J],axis=-1)
+    contact = (dG < 10.) | (dP < 10.)
+    contact_distance = float(np.abs(dP-dG)[contact].mean()) if contact.any() else 0.
 
     # 5. Chain gaps: transverse error over all sites of all fully missing chains & records
     full_missing = (~mask.reshape(F_FRAMES, N_CHAINS, RES_PER_CHAIN)).all(axis=-1)
@@ -1061,7 +1049,7 @@ def score_case(
         "obs_frame": obs_frame,
         "fast_motion": fast_motion,
         "quiet_motion": quiet_motion,
-        "contact_disagreement": contact_disagreement,
+        "contact_distance": contact_distance,
         "chain_gaps": chain_gaps,
     }
 
@@ -1183,7 +1171,7 @@ def main() -> int:
     matcher = interpolant_matcher.INTERP_MATCHER
     kabsch_fn = geometry.kabsch_numpy
 
-    # 3. Evaluate all 6 regimes x 64 cases = 384 scored cases
+    # 3. Evaluate all 6 regimes x 32 cases = 192 scored cases
     all_regimes_ok = True
     repeat_case_data = None
     repeat_orig_out = None
@@ -1345,7 +1333,7 @@ def main() -> int:
                     "id": case_id,
                     "family": r_name,
                     "passed": True,
-                    "metrics": {m: round(val, 6) for m, val in scores.items()},
+                    "metrics": {m: val for m, val in scores.items()},
                 }
             )
 
@@ -1353,9 +1341,10 @@ def main() -> int:
         if case_fail == 0 and len(metrics_accum["obs_frame"]) == CASES_PER_REGIME:
             r_means = {m: float(np.mean(metrics_accum[m])) for m in POOLED_CEILINGS}
             regime_means_list.append(r_means)
-            r_ceiling_checks = {
-                m: (r_means[m] <= REGIME_CEILINGS[m]) for m in POOLED_CEILINGS
-            }
+            r_ceiling_checks = {}
+            for m, ceiling in REGIME_CEILINGS.items():
+                limit = ceiling[r_idx] if isinstance(ceiling,list) else ceiling
+                r_ceiling_checks[m] = r_means[m] <= limit
             r_passed = all(r_ceiling_checks.values())
         else:
             r_means = {
@@ -1369,7 +1358,7 @@ def main() -> int:
             all_regimes_ok = False
 
         results["regimes"][r_name] = {
-            "means": {m: (round(v, 6) if v is not None else None) for m, v in r_means.items()},
+            "means": {m: (v if v is not None else None) for m, v in r_means.items()},
             "ceiling_pass": r_ceiling_checks,
             "geometry_pass": case_pass,
             "geometry_fail": case_fail,
@@ -1380,7 +1369,7 @@ def main() -> int:
             "total": CASES_PER_REGIME,
             "pass": case_pass,
             "fail": case_fail,
-            "passed": r_passed,
+            "passed": case_fail == 0,
         }
 
     # 4. Pooled ceilings across all 6 regimes
@@ -1394,7 +1383,7 @@ def main() -> int:
         }
         pooled_ok = all(pooled_checks.values())
         results["pooled"] = {
-            "means": {m: round(v, 6) for m, v in pooled_means.items()},
+            "means": {m: v for m, v in pooled_means.items()},
             "ceiling_pass": pooled_checks,
             "headroom_pct": {
                 m: round(100.0 * (POOLED_CEILINGS[m] - pooled_means[m]) / POOLED_CEILINGS[m], 2)
@@ -1466,6 +1455,17 @@ def main() -> int:
         results["families"]["integrity"]["fail"] += 1
         results["families"]["integrity"]["passed"] = False
 
+    # Aggregate gates are separate checks from valid returned fields.
+    gates = []
+    for family,record in [*results["regimes"].items(), ("pooled", results["pooled"])]:
+        for key in POOLED_CEILINGS:
+            gates.append({"id": f"{family}/{key}", "family": "ceilings",
+                          "passed": bool(record["ceiling_pass"].get(key,False)),
+                          "value": record["means"].get(key)})
+    results["cases"].extend(gates)
+    passed = sum(gate["passed"] for gate in gates)
+    results["families"]["ceilings"] = {"total": len(gates), "pass": passed,
+        "fail": len(gates)-passed, "passed": passed == len(gates)}
     # Totals
     results["counts"]["total"] = len(results["cases"])
     results["counts"]["pass"] = sum(1 for c in results["cases"] if c["passed"])

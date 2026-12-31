@@ -181,10 +181,10 @@ def score_recording(teacher, rec: dict, wave_full: np.ndarray, clock_all: list[n
     rel_all = torch.softmax(logits, dim=-1).numpy().astype(np.float64)
     q_rel = rel_all[0]
     p_rel = rel_all[1:].mean(axis=0)
-    mask_q = q_rel > 0.0
-    kl = np.zeros_like(q_rel)
-    kl[mask_q] = q_rel[mask_q] * np.log(q_rel[mask_q] / np.maximum(p_rel[mask_q], 1e-30))
-    relation = float(np.mean(kl.sum(axis=-1)))
+    # Compare entire neighbor distributions, limiting the influence of
+    # individual nearly empty spectral bins on the recording aggregate.
+    diff = np.sqrt(q_rel) - np.sqrt(p_rel)
+    relation = float(np.sqrt(.5*np.sum(diff**2, axis=1)).mean())
 
     # Power error (CRPS over natural log power in integer bins 1..45 Hz inclusive)
     px = p_all - p_all.mean(dim=-1, keepdim=True)
@@ -234,8 +234,8 @@ def run_recording_on_candidate(net, CandidateConfig, CandidateBias, rec: dict, m
     contacts = []
     expected_S = None
 
-    for b in range(min(max_gates, len(rec["packets"]))):
-        pkt = rec["packets"][b]
+    for b in range(min(max_gates, 40)):
+        pkt = next(rec["packets"])
         ro_pkt = make_readonly_packet(pkt)
 
         # Fresh PairwiseLegendreBias per gate per CONTRACT.md
@@ -252,6 +252,10 @@ def run_recording_on_candidate(net, CandidateConfig, CandidateBias, rec: dict, m
 
         G_ro = make_readonly_array(G_cand)
         res = net.recover(ro_pkt, G_ro)
+        if (set(ro_pkt) != set(pkt) or any(not np.array_equal(ro_pkt[k], v)
+                                             for k, v in pkt.items())
+                or not np.array_equal(G_ro, G_cand)):
+            return False, f"gate {b}: mutated input", None, None, None
         if not isinstance(res, tuple) or len(res) != 3:
             return False, f"gate {b}: recover did not return 3-tuple", None, None, None
         wave, clock, contact = res
@@ -430,9 +434,9 @@ def main() -> int:
             wf_orig, clks_orig, cnts_orig = boundary_outputs[ref_name]
             # Run an unrelated truncated recording (gates 0..15 only) to try polluting state
             _, distractor_rec = boundary_recs[1]
-            run_recording_on_candidate(cand_net, CandConfig, CandBias, distractor_rec, max_gates=16)
+            run_recording_on_candidate(cand_net, CandConfig, CandBias, distractor_rec["replay"](), max_gates=16)
             # Replay ref_rec from index 0 on the SAME cand_net
-            ok_rep, msg_rep, wf_rep, clks_rep, cnts_rep = run_recording_on_candidate(cand_net, CandConfig, CandBias, ref_rec)
+            ok_rep, msg_rep, wf_rep, clks_rep, cnts_rep = run_recording_on_candidate(cand_net, CandConfig, CandBias, ref_rec["replay"]())
             if not ok_rep:
                 vr.record("F3_contract_invariants_and_causality", "replay_determinism_after_distractor", False, msg_rep)
             else:
@@ -455,7 +459,7 @@ def main() -> int:
                   "skipped because boundary baseline failed")
 
     # ------------------------------------------------------------------
-    # Families 4-8: 320 Independent Recordings (128 mobile, 64 frontal, 64 sparse, 64 traction)
+    # Families 4-8: Independent recordings
     # ------------------------------------------------------------------
     teacher = ref_instrument()
     rng_main = np.random.default_rng(MASTER_SEED)
@@ -482,7 +486,7 @@ def main() -> int:
 
     for idx_rec, (reg, rseed) in enumerate(zip(schedule, rec_seeds)):
         if time.time() - t_start > MAX_WALL_SEC:
-            first_hard_failure = f"wall time exceeded {MAX_WALL_SEC}s at recording {idx_rec}/320"
+            first_hard_failure = f"wall time exceeded {MAX_WALL_SEC}s at recording {idx_rec}/{len(schedule)}"
             total_hard_failures += (len(schedule) - idx_rec)
             break
 
@@ -519,9 +523,9 @@ def main() -> int:
 
     vr.record(
         "F3_contract_invariants_and_causality",
-        "all_320_recordings_hard_invariants",
+        "all_scored_recordings_hard_invariants",
         total_hard_failures == 0,
-        "all 320 recordings (12,800 gates) valid" if total_hard_failures == 0 else f"{total_hard_failures} failed; first: {first_hard_failure}",
+        "all scored gates valid" if total_hard_failures == 0 else f"{total_hard_failures} failed; first: {first_hard_failure}",
     )
 
     # Check frozen candidate net parameters/buffers completely unchanged after all recordings
@@ -538,7 +542,7 @@ def main() -> int:
         "traction": "F7_regime_traction",
         "pooled": "F8_pooled_and_resource_budget",
     }
-    expected_n = {**POPULATION_COUNTS, "pooled": 320}
+    expected_n = {**POPULATION_COUNTS, "pooled": len(schedule)}
 
     for pop, fam in fam_map.items():
         bucket = pop_scores[pop]

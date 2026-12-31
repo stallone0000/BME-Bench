@@ -1,0 +1,17 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+id=${PWD##*/}
+t=$(realpath ../../tasks/"$id")
+name=sql-bme261-$$
+control=$PWD/a-controls/$1
+if [[ $1 == oracle ]]; then control=$t/solution; fi
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network=none --memory=3g --memory-swap=3g --name "$name" -v "$t/tests:/source:ro" -v "$control:/control:ro" "bmebench-a-$id:dev" bash -ec '
+mkdir -m 700 /tests
+cp /source/* /tests/
+if [[ $1 != dev ]]; then sed -i "s/^SEED = .*/SEED = $1/" /tests/grade.py; fi
+bash /control/solve.sh
+if [[ $2 == oracle ]]; then python3 -B smoke.py; fi
+bash /tests/test.sh
+echo reward $(cat /logs/verifier/reward.txt)' bash "${2:-dev}" "$1"

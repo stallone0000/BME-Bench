@@ -1,0 +1,33 @@
+        def passage(table):
+            # Branchwise variable projection. Profile out one amplitude per
+            # point, solve the small damped systems together for all segments.
+            y = table.reshape(B,-1,K)
+            x = np.linspace(-.5,.5,y.shape[1])[:,None]
+            t = self.scan['knots']
+            start = np.tile([0.,.1,.14,.08,1.25,.1,.37],(B,1))
+            start[:,0] = y.mean(1).argmax(1)/(K-1)
+            prior = .026 / np.array([.2,.13,.07,.23,.32,.10,.16])
+            def model(q):
+                mu,delay,sigma,growth,ratio,late,lag = np.moveaxis(q,-1,0)[...,None,None]
+                dt = t - (mu+x*delay)
+                z = dt/(sigma*(1+x*growth))
+                pulse = np.exp(-.5*(z/np.where(z<0,1.,ratio))**2)
+                pulse += late*np.exp(-.5*((dt-lag)/(1.5*sigma))**2)
+                a = np.sum(pulse*y,axis=-1)/np.sum(pulse*pulse,axis=-1)
+                return pulse*a[...,None]
+            def residual(q):
+                e = (model(q)-y).reshape(*q.shape[:-1],-1)
+                return np.concatenate([e,(q-start)*prior],axis=-1)
+            q = start.copy()
+            damping = np.full(B,.06)
+            for _ in range(10):
+                e = residual(q)
+                J = (residual(q[None]+1e-5*np.eye(7)[:,None])-e).transpose(1,0,2)*1e5
+                Hs = J @ J.swapaxes(1,2) + damping[:,None,None]*np.eye(7)
+                step = np.linalg.solve(Hs,J @ e[...,None])[...,0]
+                trial = np.clip(q-step,[-.01,-.12,.052,-.4,.75,0.,.16],
+                                [1.01,.42,.32,.6,2.,.4,.75])
+                accept = (residual(trial)**2).sum(1)<(e**2).sum(1)
+                damping *= np.where(accept,.4,6.)
+                q[accept] = trial[accept]
+            return model(q).reshape(N,K)

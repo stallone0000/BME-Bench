@@ -1,0 +1,7 @@
+set -eu
+source vars
+bash check > harbor-check.log
+PYTHONPATH="$P:$E" "$py" audit.py > runs/audit.log
+PYTHONPATH="$P" "$py" report.py > A-REPORT.md
+test -s A-STATUS.json
+cat A-STATUS.json

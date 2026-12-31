@@ -1,85 +1,95 @@
-# BME-Bench Role B Independent Verification Report (Round 1)
+# BME-Bench v1.0 Role B Independent Verification Report — Round 2
 
-- **Task ID**: `bme-198-miccai-2-tokenizer-differentiable`
-- **Theme / Stack**: `T11_BHI` / `neuro-signal`
-- **Status**: `ready_for_c`
-- **Blind Independence**: Hidden verifier (`tests/hidden_reference.py`, `tests/hidden_phantoms.py`, `tests/run_verifier.py`, `tests/test.sh`) was designed and implemented strictly from the agent-visible files (`instruction.md`, `task.toml`, `environment/CONTRACT.md`, `environment/codec/*`, `environment/smoke.py`) without ever reading `solution/`.
-
----
-
-## 1. Pre-Check: Anonymity, Upstream Authenticity & Contract Audit
-
-- **Day-1 Anonymity & Zero Provenance Leaks**: Verified all public SHA-256 digests match `PUBLIC-HANDOFF.md` exactly; regex audit across `instruction.md`, `task.toml`, `environment/**`, and `tests/` (excluding preserved upstream MIT `tests/NOTICE`) confirmed zero paper/author/venue/DOI/arXiv/GitHub/local-path leaks.
-- **Dockerfile & Base Image**: Uses authorized `bmebench-base-neuro-signal:arm64` base image with default root user and 2-thread CPU environment variables (`OPENBLAS_NUM_THREADS=2`, `OMP_NUM_THREADS=2`, `MKL_NUM_THREADS=2`, `TORCH_NUM_THREADS=2`).
-- **Real-BME-Systems Authenticity**: Integrates real upstream PyTorch vision/sequence modules (`RelativeMultiheadAttention`, `SpatioTemporalAttentionLayer`, `SpatioTemporalSignificanceScoring`, `DifferentiableTokenSelection`, `DynamicMultiScalePooling`, `MultiHeadCrossAttention`) into registered 4-phase CT enhancement memory calibration (`calibrate`) and reverse-differentiable query readout + covariance Jacobian (`response`).
-- **Contract Clarity**: `CONTRACT.md` is unambiguous across acquisition geometry, 8-channel windowing, top-2 sparse track saliency (`logsumexp` + deterministic smaller-index tie break), pre-`peak_hold` disjoint pair/quartet pooling, 7 exact fine-block conservation equalities (`<= 2e-8`), PSD + 5-leaf reverse-autograd readout tolerances (`2e-9 + 2e-8 |ref|`), and all 5 pooled/worst RMS quality limits.
+**Task ID:** `bme-198-miccai-2-tokenizer-differentiable` (`T11_BHI`, `neuro-signal`)  
+**Status:** `ready_for_c`  
+**Platform:** DGX Spark (`linux/arm64`), Docker + Harbor 0.28.0  
 
 ---
 
-## 2. Independent Hidden Verifier Architecture (`tasks/.../tests/`)
+## 1. Strict Blind Pre-Check & Public Contract Audit
 
-Harbor 0.28.0 copies `tests/` to `/tests/` inside the main container and runs `/tests/test.sh` offline (`allow_internet = false`) with cleanup trap (`trap cleanup EXIT`) and 2 CPU threads.
+Before inspecting `solution/`, all agent-visible files (`instruction.md`, `task.toml`, `environment/**`, and `PUBLIC-HANDOFF.md`) were audited independently:
 
-| File | Role |
-|---|---|
-| `tests/hidden_reference.py` | Independent implementations of `patches`, `peak_hold`, `series_pack`, `response`, `dense_target`, SHA-256 immutable file & `# === Extension point ===\n` prefix verification, conservation checker, PSD checker, and elementwise tolerance checker. |
-| `tests/hidden_phantoms.py` | Deterministic generators for 12 clinical multiphase CT studies (6 regimes × 2 studies), minimum-size identical-phase interface case (`T=6, H=W=16, M=1`), and 6 adversarial autograd/readout cases. |
-| `tests/run_verifier.py` | Isolated verifier running all 42 hidden checks across 12 families, enforcing anti-monkeypatch invariants, peak RSS `<= 3 GiB`, and writing `/logs/verifier/results.json` and `/logs/verifier/reward.txt`. |
-| `tests/test.sh` | Executable entry point (`chmod +x`) handling thread caps, temp cleanup, and crash-safe `0.0` fallback output. |
-| `tests/NOTICE` | Preserved untouched upstream MIT license notice. |
-
-### Hidden Verification Families (42 Mandatory Checks)
-
-1. **`upstream_integrity` (4 checks)**: Full SHA-256 verification of `__init__.py`, `rma.py`, `reader.py`; byte-exact prefix verification through `# === Extension point ===\n` of `svr.py` and `tta.py`; `reader.patches` parity against independent reference (`max_abs_diff = 0.0`); pre/post-call `__code__` anti-monkeypatch check on all fixed operators.
-2. **`interface_and_determinism` (2 checks)**: Minimum-size identical-phase interface case (`T=6, H=W=16, M=1`: ordinary tuple return, dense strided CPU float64, finite, range bounds `[-60, 60]`/`[-20, 20]`, zero input mutation, PSD readout) and interleaved repeat determinism check (Study 0 -> 11 intervening studies + scrambled global RNG -> Study 0, agreement `<= 1e-12`).
-3. **`differentiable_readout` (6 adversarial autograd checks)**:
-   - `readout_min_m1`: `M=1` with unnormalized column-scaled gates `[1.45, 0.82, 1.68]`.
-   - `readout_saliency_ties`: Exact 4-way saliency ties across tracks (smaller index wins; unselected tracks carry zero weight/gradient).
-   - `readout_peak_ties`: Exact `delta == peak` ties across phases 1->2 and 1->3 (gradient routes strictly to earlier peak).
-   - `readout_extreme_logits_m128`: Max `M=128`, exact `±60.0` field logits, exact `±20.0` mass logits, boundary queries `±5.0`, scaled gates `[0.80, 1.70, 1.25]`.
-   - `readout_washout_crossover`: Mixed arterial-washout and delayed-progressive tracks across all 4 phases.
-   - `readout_skewed_prior_psd`: Extreme `±20` skewed block priors with `M=64`, verifying `reader.read` parity, PSD asymmetry `<= 1e-10`, min eigenvalue `>= -1e-10`, and all 5 leaf gradients (`x, questions, gates, field, masses`).
-4. **`conservation` (12 checks)**: Exact 7-moment fine-block conservation (`x, y, z` at baseline + channel 3 attenuation at all 4 phases, `<= 2e-8`) across all 12 scored studies.
-5. **Six Adversarial Clinical Multiphase CT Regimes (12 study checks + 5 pooled checks)**:
-   - `regime_hypervascular_hcc_washout` (2 studies: `10×28×32 s=2.5 M=28`, `14×32×36 s=2.0 M=36`): Cirrhotic liver with multifocal LI-RADS arterial-hyperenhancing HCC nodules washing out on venous/delayed next to venous-peaking parenchyma and benign cyst.
-   - `regime_delayed_fibrotic_crossover` (2 studies: `12×28×32 s=3.0 M=32`, `16×36×32 s=1.8 M=40`): Progressive delayed-enhancing cholangiocarcinoma/hemangioma (`p=3` peak) juxtaposed against arterial-washout shunt (`p=1` peak) — maximal non-comonotonic `peak_hold` Jensen gap.
-   - `regime_multiscale_gate_skew` (2 studies: `10×28×32 s=3.5 M=32`, `14×32×36 s=2.2 M=44`): Thoracoabdominal junction (aerated basal lung `-765 HU`, pleural effusion `14 HU`, liver dome nodule) with pair/quartet-heavy multiscale gates testing pooling hierarchy coherence.
-   - `regime_high_contrast_calc_metal` (2 studies: `12×32×36 s=2.5 M=36`, `16×36×40 s=1.6 M=44`): Aortoiliac CTA with bowel gas (`-940 HU`), arterial bolus (`340 HU`), calcified plaque (`1150 HU`), and clipped metallic clip (`1850 HU` -> `1500 HU` in ch3).
-   - `regime_anisotropic_slice_spacing` (2 studies: thin-slice `24×32×32 s=1.0 M=40 P=1536` vs thick-slice wide-FOV `8×44×48 s=5.0 M=36 P=1056`): Stress-tests temporal attention width extremes (`3.2` vs `0.64` slices) and large track counts (`L=6144`).
-   - `regime_low_snr_renal_excretory` (2 studies: `12×32×36 s=2.0 M=44`, `16×36×36 s=2.4 M=56`): Low-dose quantum noise (`sigma=22 HU`) with hypervascular RCC (`p=1` peak) and delayed excretory renal pelvis opacification (`315 HU` at `p=3`).
-6. **`resource_budget` (1 check)**: Peak process RSS `<= 3072 MiB`.
+- **SHA-256 Freeze Parity:** All 10 public files matched `PUBLIC-HANDOFF.md` byte-for-byte.
+- **Day-1 Anonymity & Zero Provenance Leaks:** Zero paper titles, author names, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs found in `instruction.md`, `task.toml`, or `environment/**`. `tests/NOTICE` preserves the upstream MIT license outside the solver view.
+- **Container & Runtime Hygiene:** `environment/Dockerfile` uses `bmebench-base-neuro-signal:arm64`, preserves the default root user required by Harbor, sets 2-thread CPU limits (`OPENBLAS_NUM_THREADS=2`, `OMP_NUM_THREADS=2`, `MKL_NUM_THREADS=2`, `TORCH_NUM_THREADS=2`), and requires zero internet access.
+- **Real-BME-Systems Authenticity:** The task operates directly through authentic upstream PyTorch modules (`RelativeMultiheadAttention`, `SpatioTemporalSignificanceScoring`, `DifferentiableTokenSelection`, `DynamicMultiScalePooling`, `MultiHeadCrossAttention`) wrapped in a registered 4-phase CT compact memory & differentiable readout pipeline (`codec/reader.py`, `codec/svr.py`, `codec/tta.py`).
+- **Contract Consistency & Independent Mathematical Cross-Check:**
+  - Verified algebraic and reverse-autograd equivalence of the independent reference implementation (`hidden_reference.py`) against `codec/reader.py` across all 12 scored studies (`T in [8,24]`, `H,W in [28,48]` multiples of 4, `s in [1.0,5.0]`, `M=40`, `q in [-5,5]`, positive normalized gates) and all 7 adversarial autograd readout cases (`max_tol_ratio <= 7.6e-7` across forward outputs and all 5 leaf gradients `(x, questions, gates, field, masses)`).
+  - Verified exact equivalence of the Round-2 enhancement dynamics (`H[p]`, `C[p]`, `B[p]` with `(a1,a2,a3)=(0.55,0.40,0.15)` and `(k1,k2,k3)=(3,5,9)`), earlier-peak tie differentiation, `relu(0)` subgradient = 0, and post-mix signed spatial dipole moments.
 
 ---
 
-## 3. Discrimination Control Matrix (6 Independent Round-1 Controls)
+## 2. Independent Hidden Verifier Architecture (`tests/`)
 
-All controls were executed privately in `authoring/bme-198-miccai-2-tokenizer-differentiable/b-controls/r1/` against the exact frozen `tests/` inside Docker (`--cpus=2`, 2-thread caps).
+Preserving the frozen 12-study scored workload and `CONTRACT.md` quality limits (`PUBLIC-HANDOFF.md`), the hidden verifier (`tests/test.sh`, `tests/run_verifier.py`, `tests/hidden_reference.py`, `tests/hidden_phantoms.py`, `tests/NOTICE`) evaluates **45 mandatory hidden checks across 12 families**:
 
-| Control | Strategy | Reward | Pass / Total | Pooled `log_ev` (<=0.00855) | Pooled `loc` (<=0.00990) | Pooled `att` (<=0.00565) | Pooled `jac` (<=0.00924) | Pooled `enh` (<=0.00204) | Primary Failure Modes |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---|
-| `r1_ctrl1_nop` | Untouched starter | **0.0** | 5 / 42 | — | — | — | — | — | `NotImplementedError` on `calibrate` & `response` |
-| `r1_ctrl2_standalone_bypass` | Runtime monkeypatch of `codec.reader.series_pack` + exact `response` | **0.0** | 12 / 42 | 0.84417 | 0.90149 | 0.30948 | 0.11487 | 0.04117 | Caught by `no_runtime_monkeypatch` + conservation + all 12 studies |
-| `r1_ctrl3_decoupled_baseline` | Baseline-only K-means + uniform pair/quartet masses + exact `response` | **0.0** | 13 / 42 | 0.07919 | 0.06629 | 0.03821 | 0.04884 | 0.01532 | Fails all 12 conservation checks, all 12 studies, all 5 pooled metrics |
-| `r1_ctrl4_r0_dense_quadrature` | Archived R0 winning strategy (dense soft-softmax quadrature ignoring 2-sparse truncation & conservation) | **0.0** | 13 / 42 | 0.03558 | 0.04508 | 0.02217 | 0.03197 | 0.01062 | Fails all 12 conservation checks, all 12 studies, all 5 pooled metrics (`3.5x–5.2x` over limit) |
-| `r1_ctrl5_strong_kmeans_lbfgs` | Strong classical baseline: hierarchical 4-phase K-means++ (`6×4`) + best pair ordering + 2-track medoids + L-BFGS on weights/masses + exact Newton-KL conservation (`<1e-12`) + exact `response` | **0.0** | 25 / 42 | 0.02785 | 0.04515 | 0.01514 | 0.03513 | 0.00558 | Passes all 25 integrity/autograd/conservation checks; fails ALL 12 studies & ALL 5 pooled metrics (`2.7x–4.6x` over limit) |
-| `r1_ctrl6_strong_annealed_top2_lbfgs` | Very strong 2-stage competent baseline: hierarchical K-means init + 250-step annealed soft-to-sharp Adam track selection + top-2 extraction + 100-step L-BFGS polish on all 5 contract losses + exact Newton-KL conservation + exact `response` | **0.0** | 25 / 42 | 0.01586 | 0.02910 | 0.01000 | 0.02556 | 0.00387 | Passes all 25 integrity/autograd/conservation checks; STILL fails ALL 12 studies & ALL 5 pooled metrics (`1.8x–2.9x` over limit) |
+| Family | Checks | What Is Verified |
+|---|---:|---|
+| `upstream_integrity` | 6 | Exact SHA-256 of `__init__.py`, `rma.py`, `reader.py` and immutable prefixes of `svr.py`, `tta.py`; clean module import; **no class shadowing below `# === Extension point ===`**; `reader.patches` parity (`<= 1e-12`); `reader.series_pack` & `reader.read` parity (`<= 1e-12`); post-run anti-monkeypatch check on all fixed operator `__code__` objects. |
+| `interface_and_determinism` | 2 | Minimum-size identical-phase interface case (`T=6, H=W=16, M=1`); interleaved repeat of Study 0 after 11 other studies and scrambled Torch/NumPy RNG (`<= 1e-12` elementwise on both `field` and `masses`). |
+| `differentiable_readout` | 7 | 7 adversarial cases (`min_m1`, 4-way exact saliency ties, exact `peak_hold` phase ties, extreme `±60`/`±20` logits with `M=128` and `±5` boundary queries, washout/delayed crossover, skewed priors PSD stress `M=64`, delayed-only cotangents after clearance testing `d=0` subgradient and lag retention). Checks `z, y, j`, `reader.read` parity, `j[:,:4,:4]` symmetry (`<= 1e-10`) & PSD (`min_eig >= -1e-10`), input preservation, and all 5 leaf gradients (`<= 2e-9 + 2e-8*|ref|`). |
+| `conservation` | 12 | All 16 exact equalities (`<= 2e-8`) on every scored study using fine block probabilities `b` alone before gate/peak updates: 3 baseline spatial coordinates, 4 phase attenuations, and 9 post-mix signed spatial dipoles. |
+| `regime_hypervascular_hcc_washout` | 2 | 2 studies (`v0`, `v1`): arterial hypervascular HCC washout + cyst; checks all 5 worst limits + arterial `tta.response` forward parity & PSD under `torch.no_grad()`. |
+| `regime_delayed_fibrotic_crossover` | 2 | 2 studies: adjacent progressive delayed-enhancing fibrotic mass + arterial washout shunt. |
+| `regime_multiscale_gate_skew` | 2 | 2 studies: lung base + effusion + dome lesion with pair/quartet-skewed gates. |
+| `regime_high_contrast_calc_metal` | 2 | 2 studies: calcified plaque (1150 HU), clipped surgical metal (1850 HU -> 1500 HU), bowel gas (-940 HU), aneurysm. |
+| `regime_anisotropic_slice_spacing` | 2 | 2 studies: thin-slice long stack (`T=24, s=1.0 mm, P=1536`) and thick-slice wide FOV (`T=8, H=44, W=48, s=5.0 mm`). |
+| `regime_low_snr_renal_excretory` | 2 | 2 studies: high noise (`σ=22 HU`), delayed collecting-system excretory peak (`p=3`) + hypervascular RCC (`p=1`). |
+| `pooled_quality` | 5 | Arithmetic mean of the 12 study RMS errors for all 5 contracted metric groups (`log_evidence`, `location`, `attenuation_windows`, `query_sensitivity`, `enhancement_curve`). |
+| `resource_budget` | 1 | Peak process RSS `<= 3072 MiB` (`3 GiB`). |
+
+Hardening added in Round 2 verification:
+- Inner `timeout -k 3 580` in `tests/test.sh` (20s safety margin before Harbor's 600s verifier timeout) guaranteeing clean `0.0` reward and `results.json` on hanging candidates.
+- Anti-shadowing check (`no_class_shadowing`) verifying upstream operator classes in `svr.py` and `tta.py` originate strictly above `# === Extension point ===`.
+- Direct `reader.series_pack` + `reader.read` parity check (`reader_pack_read_parity`) against independent references.
 
 ---
 
-## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
+## 3. Native Harbor 0.28.0 Double Baseline & Oracle Headroom
 
-Executed via native `harbor run -e docker`:
-- **`oracle`**: `reward.txt == 1.0`, `42 / 42` passed, `0` Harbor exceptions, verifier elapsed **`80.704s`** (`7.43×` below `verifier.timeout_sec = 600.0s`), peak RSS **`582.44 MiB`** (`<= 3072 MiB`).
-- **`nop`**: `reward.txt == 0.0`, `5 / 42` passed (`37` failed), `0` Harbor exceptions, verifier elapsed **`0.777s`**, peak RSS **`525.95 MiB`**.
+Both native Harbor baselines ran with `0` exceptions:
 
-### Oracle Continuous SLA Headroom Table
+- **Harbor `nop`:** `reward = 0.0` (`7/45` passed, `0.14s` verify, `14s` total job runtime).
+- **Harbor `oracle`:** `reward = 1.0` (`45/45` passed, **`59.98s` verify** vs `600.0s` timeout = `10.0×` margin, `74s` total job runtime, **`583.0 MiB` peak RSS** vs `3072 MiB` limit).
+  - Max conservation error across 12 studies × 16 equalities: `8.810e-13` (limit `2.0e-8`).
+  - Max readout/autograd tolerance ratio across 7 cases × 8 tensors: `8.313e-07` (limit `1.0`).
+  - Interleaved repeat error: `0.0` on both `field` and `masses` (limit `1.0e-12`).
 
-| Quality Axis | Oracle Pooled | Pooled Limit | Pooled Headroom | Oracle Worst (12 studies) | Worst Limit | Worst Headroom |
+| Metric Group | Oracle Pooled | Pooled Limit | Pooled Headroom | Oracle Worst | Worst Limit | Worst Headroom |
 |---|---:|---:|---:|---:|---:|---:|
-| Log evidence (`Δz`) | `0.00498` | `0.00855` | **+41.8%** | `0.00883` | `0.01150` | **+23.2%** |
-| Location (`Δy[:, :, 0:3]`) | `0.00683` | `0.00990` | **+31.0%** | `0.01067` | `0.01355` | **+21.2%** |
-| Attenuation & windows (`Δy[:, :, 3:8]`) | `0.00404` | `0.00565` | **+28.5%** | `0.00509` | `0.00736` | **+30.9%** |
-| Query sensitivity (`Δj`) *(binding)* | `0.00761` | `0.00924` | **+17.7%** | `0.00947` | `0.01140` | **+17.0%** |
-| Enhancement curve (`Δy[1:4,:,[3,7]]-Δy[0]`) | `0.00143` | `0.00204` | **+30.1%** | `0.00223` | `0.00290` | **+23.0%** |
+| `log_evidence` (`Δz`) | 0.00478 | 0.00578 | **+17.3%** | 0.00555 | 0.00668 | **+17.0%** |
+| `location` (`Δy[:,0:3]`) | 0.00606 | 0.00744 | **+18.5%** | 0.00675 | 0.00860 | **+21.6%** |
+| `attenuation_windows` (`Δy[:,3:8]`) | 0.00392 | 0.00484 | **+19.0%** | 0.00450 | 0.00557 | **+19.1%** |
+| `query_sensitivity` (`Δj`) | 0.00628 | 0.00770 | **+18.4%** | 0.00718 | 0.00890 | **+19.3%** |
+| `enhancement_curve` (`Δy[p]-Δy[0]`) | 0.00183 | 0.00228 | **+19.6%** | 0.00197 | 0.00259 | **+23.9%** |
 
-All continuous axes achieve `>= 17.0%` fair oracle headroom, with the binding axis (`query_sensitivity`) right inside the `15%–24%` sweet spot (`+17.7%` pooled / `+17.0%` worst), while even a strong two-stage annealed-Adam + L-BFGS + exact-conservation baseline (`r1_ctrl6`) fails every single study and every single pooled axis (`0.0` overall).
+Every single continuous SLA (all 5 pooled + all 5 worst limits) lies cleanly in the **`+17.0%` to `+23.9%`** fair headroom sweet spot (`>= 15%`).
+
+---
+
+## 4. Independent Wrong-Control Discrimination Matrix
+
+Six independent wrong controls (stored privately in `authoring/.../b-controls/r2/`) were evaluated in Docker under `--cpus=2` against the frozen hidden verifier. **All 6 failed with `reward = 0.0`**:
+
+| Control | Description | Reward | Pass / Total | Time | Failed Families & Key Metrics |
+|---|---|---:|---:|---:|---|
+| `ctrl1_nop` | Untouched starter workspace | **0.0** | 7 / 45 | 1.9s | Fails interface, readout (0/7), conservation (0/12), all 6 regimes (0/12), pooled (0/5). |
+| `ctrl2_standalone_bypass` | Exact `tta.response` + shadows `DifferentiableTokenSelection` below marker + monkeypatches `reader.series_pack` | **0.0** | 6 / 45 | 2.2s | Caught by `upstream_integrity` (3/6: `no_class_shadowing`, `reader_pack_read_parity`, `no_runtime_monkeypatch`), readout (0/7), conservation (0/12), all 6 regimes, pooled (0/5). |
+| `ctrl3_decoupled_kmeans_static` | Exact `tta.response` + baseline k-means + static pair/quartet masses + 7-mean conservation (ignores dipoles & kinetics) | **0.0** | 16 / 45 | 2.4s | Passes integrity (6/6), interface (2/2), readout (7/7), RSS (1/1); fails conservation (0/12), all 6 regimes (0/12), pooled (0/5): `Δz=0.0881`, `loc=0.0718`, `att=0.0337`, `j=0.0434`, `enh=0.0093`. |
+| `ctrl4_r1_winner` (default 2-thread BLAS) | Archived Round-1 winning submission (`a-controls/r1_winner/codec`) unmodified | **0.0** | 0 / 1 | 581.1s | Cleanly caught by `timeout 580` due to unthrottled 2-thread BLAS contention (`reward=0.0`, `rc=0`). |
+| `ctrl4_r1_winner_blas1` (1-thread BLAS replay) | Archived Round-1 winning submission replayed with `OPENBLAS_NUM_THREADS=1` to inspect exact Round-2 scores | **0.0** | 30 / 45 | 452.6s | Fails **4 distinct families**: `conservation` (0/12, misses post-mix signed dipoles) + 3 clinical regimes (`hypervascular_hcc_washout` 1/2, `delayed_fibrotic_crossover` 1/2, `multiscale_gate_skew` 1/2) on `enhancement_curve` (`worst=0.00330 > 0.00259`). |
+| `ctrl5_strong_competent_r2` | Competent Round-2 solver: exact `tta.response`, hierarchical 6×4 k-means++ on 4-phase kinetics, Adam+L-BFGS on mix weights & masses, damped-Newton 16-equality projection on `m_fine` | **0.0** | 16 / 45 | 58.7s | Passes integrity, interface, readout (7/7), RSS; fails conservation (0/12: fixed k-means 2-track support infeasible for 16-moment polytope via `m_fine` alone), all 6 regimes (0/12), pooled (0/5): `Δz=0.0607`, `loc=0.0629`, `att=0.0344`, `j=0.0354`, `enh=0.0091`. |
+| `ctrl6_strong_conserved_r2` | Stronger competent Round-2 solver: exact `tta.response`, 4-phase k-means++ with dyadic pairing, top-8 -> top-2 progressive L-BFGS on all 5 contracted losses, **exact Gauss-Newton 16-equality manifold projection on `(w, m_fine)`**, pair/quartet L-BFGS refinement | **0.0** | 26 / 45 | 15.9s | Passes integrity (6/6), interface (2/2), readout (7/7), RSS (1/1), **conservation (10/12)**; still decisively fails **all 6 clinical regimes (0/2 each)** and **all 5 pooled quality groups (0/5)**: `Δz=0.02668/0.00578`, `loc=0.03854/0.00744`, `att=0.01391/0.00484`, `j=0.02405/0.00770`, `enh=0.00382/0.00228`. |
+
+---
+
+## 5. Verdict
+
+The task passes every Role B audit criterion:
+1. Authentic biomedical imaging systems task with zero anonymity/provenance leaks.
+2. Independent hidden verifier (`45` checks across `12` families, including 6 clinical CT regimes, 7 adversarial reverse-autograd readout cases, 16-equality post-mix conservation, anti-shadowing & anti-monkeypatch integrity, determinism, and 3 GiB RSS budget).
+3. Native Harbor `oracle = 1.0` (`59.98s`, `17.0%–23.9%` fair headroom across all 10 continuous SLAs) and `nop = 0.0` with `0` exceptions.
+4. All 6 wrong controls—including the archived Round-1 winning submission (`ctrl4_r1_winner` / `ctrl4_r1_winner_blas1`) and two strong Round-2 competent baselines (`ctrl5_strong_competent_r2`, `ctrl6_strong_conserved_r2`)—score `0.0` across multiple distinct hidden families.
+
+**Ready for Role C (`ready_for_c`).**

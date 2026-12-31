@@ -1,0 +1,63 @@
+*** Begin Patch
+*** Update File: eeg/recovery.py
+@@
+         log_weight = np.log(prior)
+         means = np.empty((self.offsets, len(renewal), len(joint)))
+         end_covariances = np.empty((*prior.shape, state, state))
++        clean_state = joint_state[:-state]
++        end_state = joint_state[-state:]
+         factors = []
+@@
+-            cross = joint_state @ state_cross + process_cross[:, rows]
+-            cross[np.arange(len(used)), len(joint) - state + used_rows] += (
+-                site_response @ contact_end)
+-            end_cov = ((joint_state[-state:] @ predictive_cov[offset])
+-                       @ joint_state[-state:].T + end_process)
++            end_cross = end_state @ state_cross + process_cross[-state:, rows]
++            end_cross[np.arange(len(used)), used_rows] += site_response @ contact_end
++            end_cov = ((end_state @ predictive_cov[offset]) @ end_state.T + end_process)
+@@
+-                cross.transpose(0, 2, 1),
++                end_cross.transpose(0, 2, 1),
+@@
+-            gain = whitened[..., 1:].transpose(0, 2, 1)
++            end_gain = whitened[..., 1:].transpose(0, 2, 1)
++            inverse_error = np.stack([
++                solve_triangular(root, vector, lower=True, trans="T", check_finite=False)
++                for root, vector in zip(factor, error)
++            ])[..., None]
++            clean_correction = (clean_state @ (state_cross @ inverse_error)
++                                + process_cross[:-state, rows] @ inverse_error)
+@@
+-            means[offset] = joint_mean[offset].T + (gain @ error[..., None])[..., 0]
++            means[offset] = joint_mean[offset].T
++            means[offset, :, :-state] += clean_correction[..., 0]
++            means[offset, :, -state:] += (end_gain @ error[..., None])[..., 0]
+             end_covariances[offset] = (
+-                end_cov - gain[:, -state:] @ gain[:, -state:].transpose(0, 2, 1))
+-            factors.append((rows, factor, gain, site_response))
++                end_cov - end_gain @ end_gain.transpose(0, 2, 1))
++            factors.append((rows, factor, state_cross, end_gain, site_response))
+@@
+-        for member, (offset, contact) in enumerate(zip(offsets, contacts)):
+-            rows, factor, gain, site_response = factors[offset]
++        for member, (offset, contact) in enumerate(zip(offsets, contacts)):
++            rows, factor, state_cross, end_gain, site_response = factors[offset]
+@@
+-            clean_noise = joint_state @ residual + joint_process @ process
++            joint_noise = joint_state @ residual + joint_process @ process
+@@
+-                clean_noise[len(joint) - state + used_rows[contact]] += contact_end @ artifact
+-            deviations[:, member] += clean_noise - gain[contact] @ solve_triangular(
+-                factor[contact], obs_noise, lower=True, check_finite=False)
++                joint_noise[len(joint) - state + used_rows[contact]] += contact_end @ artifact
++            whitened_noise = solve_triangular(factor[contact], obs_noise, lower=True,
++                                              check_finite=False)
++            inverse_noise = solve_triangular(factor[contact], whitened_noise, lower=True,
++                                            trans="T", check_finite=False)
++            joint_noise[:-state] -= (
++                clean_state @ (state_cross[contact] @ inverse_noise)
++                + process_cross[:-state, rows] @ inverse_noise)
++            joint_noise[-state:] -= end_gain[contact] @ whitened_noise
++            deviations[:, member] += joint_noise
+*** End Patch

@@ -27,6 +27,6 @@ manifest += ['```','', f'Checked {len(public)} public files and {len(paths)} fil
 (A/'PUBLIC-HANDOFF.md').write_text('\n'.join(manifest)+'\n')
 print('audited',len(paths),'files')
 
-# Round 1 scope
+# Round 2 scope
 with (A/"PUBLIC-HANDOFF.md").open("a") as out:
-    out.write('\n## Round 1 review scope\n\nFor blind review use only the public files listed above. The packet deadline falls at the end of each 50 ms gate. A recording starts at index zero and can follow a previous recording on the same instrument. Each of the 40 decisions is final, including ensemble member order. The target geometry stays fixed as the acquisition geometry moves. Score each of six axes over all 320 recordings and separately within each population in the contract. The one dummy smoke call tests the interface only.\n')
+    out.write('\n## Round 2 review scope\n\nFor blind review use only the public files listed above. The packet deadline falls at the end of each 50 ms gate. A recording starts at index zero and can follow a previous recording on the same instrument. Each of the 40 decisions is final, including ensemble member order. The target geometry stays fixed as the acquisition geometry moves. The uninterrupted bank shares a subtree across routes. Only the controller state selects the distal tree, interference map and retention. Rewiring a tree and changing the controller state have distinct effects on renewal. Verify the readout rails after noise and before burst storage. Score each of six axes over all 192 recordings and separately within each population in the contract. The one dummy smoke call tests the interface only.\n')

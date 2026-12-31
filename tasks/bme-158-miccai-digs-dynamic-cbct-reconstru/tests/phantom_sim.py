@@ -515,6 +515,8 @@ class DynamicThoraxPhantom:
         self.scene_scale = 2.0 / float(np.max(self.s_voxel_mm))
         self.off_origin_mm = np.array(spec.off_origin_mm, dtype=np.float64)
         self.off_origin_w = (self.off_origin_mm * self.scene_scale).astype(np.float64)
+        self.origin_tensor = torch.tensor(self.off_origin_w, device=self.device, dtype=torch.float64)
+        self.graphs = {}
         self.d_voxel_w = self.d_voxel_mm * self.scene_scale
         self.s_voxel_w = self.s_voxel_mm * self.scene_scale
 
@@ -626,7 +628,7 @@ class DynamicThoraxPhantom:
     ) -> Tuple[torch.Tensor, torch.Tensor]:
         """Compute 3 spatial vector modes v_m(x0) [P, 3, 3] (mode, coord) and their spatial grads [P, 3, 3, 3] (mode, i, j)."""
         pts = pts_world.to(dtype=dtype)
-        off = torch.tensor(self.off_origin_w, device=pts.device, dtype=dtype)
+        off = self.origin_tensor.to(dtype)
         rel = pts - off  # [P, 3]
         x, y, z = rel[:, 0], rel[:, 1], rel[:, 2]
 
@@ -764,6 +766,31 @@ class DynamicThoraxPhantom:
         jac = eye + torch.einsum("tm,pmij->tpij", a, dv_modes)
         return disp.to(dtype=torch.float32), jac.to(dtype=torch.float32)
 
+    def _volume_kernel(self, name, points):
+        """Replay fixed-shape operations within one subject, without caching values.
+
+        The returned scratch buffers are consumed before the next call to
+        the same kernel. Newton stopping and all sampling remain eager.
+        """
+        def evaluate(x):
+            if name == "modes":
+                return self._spatial_modes_and_grads(x, dtype=torch.float32)
+            return self.reference_attenuation(x)
+
+        if not points.is_cuda or torch.is_grad_enabled():
+            return evaluate(points)
+        key = (name, points.shape, points.dtype)
+        if key not in self.graphs:
+            static = torch.empty_like(points)
+            graph = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(graph):
+                out = evaluate(static)
+            self.graphs[key] = graph, static, out
+        graph, static, out = self.graphs[key]
+        static.copy_(points)
+        graph.replay()
+        return out
+
     def inverse_warp(self, pts_target: torch.Tensor, t: float, n_iter: int = 6) -> Tuple[torch.Tensor, torch.Tensor]:
         """Solve D(x0, t) = pts_target via batched float32 Newton iterations using exact Jacobian."""
         x_tgt = pts_target.to(device=self.device, dtype=torch.float32)
@@ -772,10 +799,10 @@ class DynamicThoraxPhantom:
         eye = torch.eye(3, device=self.device, dtype=torch.float32)[None, :, :]
 
         # Initial guess
-        v0, _ = self._spatial_modes_and_grads(x_tgt, dtype=torch.float32)
+        v0, _ = self._volume_kernel("modes", x_tgt)
         x0 = x_tgt - torch.einsum("m,pmc->pc", a, v0)
         for _ in range(n_iter):
-            v_m, dv_m = self._spatial_modes_and_grads(x0, dtype=torch.float32)
+            v_m, dv_m = self._volume_kernel("modes", x0)
             u = torch.einsum("m,pmc->pc", a, v_m)
             res = x0 + u - x_tgt  # [P, 3]
             if float(res.abs().max().item()) < 2e-5:
@@ -784,7 +811,7 @@ class DynamicThoraxPhantom:
             step = torch.linalg.solve(K, res.unsqueeze(-1)).squeeze(-1)
             x0 = x0 - step
         # Recompute at the converged footpoint even if Newton used its full budget.
-        _, dv = self._spatial_modes_and_grads(x0, dtype=torch.float32)
+        _, dv = self._volume_kernel("modes", x0)
         K = eye + torch.einsum("m,pmij->pij", a, dv)
         det = torch.sum(K[:, 0] * torch.linalg.cross(K[:, 1], K[:, 2]), dim=1)
         if not (det > 0).all():
@@ -794,7 +821,7 @@ class DynamicThoraxPhantom:
     def reference_attenuation(self, pts_world: torch.Tensor) -> torch.Tensor:
         """Evaluate canonical thoracic/upper-abdominal linear attenuation mu(x0) in mm^-1."""
         pts = pts_world.to(device=self.device, dtype=torch.float32)
-        off = torch.tensor(self.off_origin_w, device=self.device, dtype=torch.float32)
+        off = self.origin_tensor.float()
         rel = pts - off
         x, y, z = rel[:, 0], rel[:, 1], rel[:, 2]
 
@@ -902,7 +929,7 @@ class DynamicThoraxPhantom:
     def volume_at_time(self, t: float, voxel_centers_flat: torch.Tensor) -> torch.Tensor:
         """Clean reference volume at time t: phi_0(D^-1(x,t))/det K(D^-1(x,t),t) shaped [Nx, Ny, Nz]."""
         x0, det = self.inverse_warp(voxel_centers_flat, t)
-        mu = self.reference_attenuation(x0) / det
+        mu = self._volume_kernel("attenuation", x0) / det
         return mu.reshape(int(self.n_voxel[0]), int(self.n_voxel[1]), int(self.n_voxel[2]))
 
 

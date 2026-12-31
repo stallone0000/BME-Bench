@@ -1,0 +1,256 @@
+{
+  "counts": {
+    "total": 23,
+    "pass": 13,
+    "fail": 10
+  },
+  "elapsed_sec": 71.61,
+  "families": {
+    "F1_integrity_and_antibypass": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0
+    },
+    "F2_edge_cases_and_physical_invariants": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "F3_causality_determinism_and_state_reset": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "F4_contact_drift": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "F5_contact_steps": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "F6_transients": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "F7_combined": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "F8_pooled_sla_and_resource_budget": {
+      "total": 7,
+      "pass": 1,
+      "fail": 6
+    }
+  },
+  "cases": [
+    {
+      "name": "check_init_sha256",
+      "family": "F1_integrity_and_antibypass",
+      "passed": true,
+      "detail": "sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "check_chorder_sha256",
+      "family": "F1_integrity_and_antibypass",
+      "passed": true,
+      "detail": "sha256=f12c6b56b2542cc92a09af2d96807cc298ebbbb25ba764a33ff5be4267b2aca0"
+    },
+    {
+      "name": "check_quantizer_prefix_sha256",
+      "family": "F1_integrity_and_antibypass",
+      "passed": true,
+      "detail": "prefix_sha256=1b1b2edb4758f6fa8c5f1265f8592b446ac41a311a5db7dea5062a5b8283a838"
+    },
+    {
+      "name": "check_class_instantiation",
+      "family": "F1_integrity_and_antibypass",
+      "passed": true,
+      "detail": "issubclass(nn.Module)=True"
+    },
+    {
+      "name": "check_interface_and_stdout",
+      "family": "F1_integrity_and_antibypass",
+      "passed": true,
+      "detail": "valid=True (ok), stdout_len=0"
+    },
+    {
+      "name": "check_antibypass_and_order_invariance",
+      "family": "F1_integrity_and_antibypass",
+      "passed": true,
+      "detail": "perm_diff=(P:0.00e+00, A:0.00e+00), sensitivity=(P:1.000, A:13.967)"
+    },
+    {
+      "name": "edge_m0_blackout_t0_and_mid",
+      "family": "F2_edge_cases_and_physical_invariants",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "name": "edge_m1_and_m90_extreme_sigma",
+      "family": "F2_edge_cases_and_physical_invariants",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "name": "edge_near_nyquist_and_rotated_kernels",
+      "family": "F2_edge_cases_and_physical_invariants",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "name": "check_strict_causality",
+      "family": "F3_causality_determinism_and_state_reset",
+      "passed": true,
+      "detail": "prefix_diff=(P:0.00e+00, A:0.00e+00)"
+    },
+    {
+      "name": "check_determinism",
+      "family": "F3_causality_determinism_and_state_reset",
+      "passed": true,
+      "detail": "repeat_diff=(P:0.00e+00, A:0.00e+00)"
+    },
+    {
+      "name": "check_state_reset_across_recordings",
+      "family": "F3_causality_determinism_and_state_reset",
+      "passed": true,
+      "detail": "subprocess_diff=(P:0.00e+00, A:0.00e+00)"
+    },
+    {
+      "name": "R1_drift",
+      "family": "F4_contact_drift",
+      "passed": false,
+      "detail": "ceiling violations: waveform=59.263542>17.55, local_contrast=27.826649>2.155, amplitude=31.128564>8.43, innovation=1.150386>0.56, conformity=1.084355>0.227, outage_brier=0.631511>0.38",
+      "metrics": {
+        "waveform": 59.26354211675423,
+        "local_contrast": 27.82664896682384,
+        "amplitude": 31.12856353706593,
+        "innovation": 1.150385932340791,
+        "conformity": 1.0843547912107618,
+        "outage_brier": 0.6315112870357936
+      }
+    },
+    {
+      "name": "R2_reseat",
+      "family": "F5_contact_steps",
+      "passed": false,
+      "detail": "ceiling violations: waveform=61.176930>17.65, local_contrast=28.433646>2.145, amplitude=31.959590>8.29, innovation=1.170422>0.56, conformity=1.089307>0.217, outage_brier=0.685799>0.38",
+      "metrics": {
+        "waveform": 61.17692971805378,
+        "local_contrast": 28.433645594240954,
+        "amplitude": 31.9595898145915,
+        "innovation": 1.1704216366977367,
+        "conformity": 1.0893071403150627,
+        "outage_brier": 0.685798759374265
+      }
+    },
+    {
+      "name": "R3_bursts",
+      "family": "F6_transients",
+      "passed": false,
+      "detail": "ceiling violations: waveform=66.737413>16.6, local_contrast=30.941356>1.96, amplitude=33.387446>7.54, innovation=1.192658>0.524, conformity=1.143125>0.198, outage_brier=0.637706>0.498",
+      "metrics": {
+        "waveform": 66.73741315005662,
+        "local_contrast": 30.941355856575395,
+        "amplitude": 33.387446370304765,
+        "innovation": 1.1926577718093274,
+        "conformity": 1.1431249304454507,
+        "outage_brier": 0.6377060934191585
+      }
+    },
+    {
+      "name": "R4_combined",
+      "family": "F7_combined",
+      "passed": false,
+      "detail": "ceiling violations: waveform=76.441763>22.88, local_contrast=31.526279>2.21, amplitude=32.287480>8.86, innovation=1.177751>0.598, conformity=1.132043>0.253, outage_brier=0.771446>0.45",
+      "metrics": {
+        "waveform": 76.44176335610409,
+        "local_contrast": 31.526278568216174,
+        "amplitude": 32.28748031751236,
+        "innovation": 1.1777513332095058,
+        "conformity": 1.1320428295811396,
+        "outage_brier": 0.7714461864992835
+      }
+    },
+    {
+      "name": "pooled_waveform",
+      "family": "F8_pooled_sla_and_resource_budget",
+      "passed": false,
+      "detail": "value=65.904912, ceiling=18.46, headroom=-257.01%",
+      "metrics": {
+        "value": 65.90491208524219,
+        "ceiling": 18.46,
+        "headroom_pct": -257.0146916860357
+      }
+    },
+    {
+      "name": "pooled_local_contrast",
+      "family": "F8_pooled_sla_and_resource_budget",
+      "passed": false,
+      "detail": "value=29.681982, ceiling=2.07, headroom=-1333.91%",
+      "metrics": {
+        "value": 29.68198224646409,
+        "ceiling": 2.07,
+        "headroom_pct": -1333.9121858195215
+      }
+    },
+    {
+      "name": "pooled_amplitude",
+      "family": "F8_pooled_sla_and_resource_budget",
+      "passed": false,
+      "detail": "value=32.190770, ceiling=8.22, headroom=-291.62%",
+      "metrics": {
+        "value": 32.19077000986864,
+        "ceiling": 8.22,
+        "headroom_pct": -291.61520693270853
+      }
+    },
+    {
+      "name": "pooled_innovation",
+      "family": "F8_pooled_sla_and_resource_budget",
+      "passed": false,
+      "detail": "value=1.172804, ceiling=0.55, headroom=-113.24%",
+      "metrics": {
+        "value": 1.1728041685143402,
+        "ceiling": 0.55,
+        "headroom_pct": -113.23712154806182
+      }
+    },
+    {
+      "name": "pooled_conformity",
+      "family": "F8_pooled_sla_and_resource_budget",
+      "passed": false,
+      "detail": "value=1.112207, ceiling=0.218, headroom=-410.19%",
+      "metrics": {
+        "value": 1.1122074228881038,
+        "ceiling": 0.218,
+        "headroom_pct": -410.18689123307513
+      }
+    },
+    {
+      "name": "pooled_outage_brier",
+      "family": "F8_pooled_sla_and_resource_budget",
+      "passed": false,
+      "detail": "value=0.681616, ceiling=0.425, headroom=-60.38%",
+      "metrics": {
+        "value": 0.6816155815821252,
+        "ceiling": 0.425,
+        "headroom_pct": -60.38013684285299
+      }
+    },
+    {
+      "name": "resource_memory_budget",
+      "family": "F8_pooled_sla_and_resource_budget",
+      "passed": true,
+      "detail": "peak_rss_mib=1056.2 MiB <= 3072.0 MiB, suite_sec=68.81s",
+      "metrics": {
+        "peak_rss_kib": 1081584,
+        "suite_elapsed_sec": 68.81308250129223
+      }
+    }
+  ]
+}

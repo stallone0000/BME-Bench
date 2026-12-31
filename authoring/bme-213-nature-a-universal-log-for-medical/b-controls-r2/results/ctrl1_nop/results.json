@@ -1,0 +1,51 @@
+{
+  "counts": {
+    "total": 4,
+    "pass": 3,
+    "fail": 1
+  },
+  "reward": 0.0,
+  "families": {
+    "integrity_and_contract": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "resource_and_budget": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_and_contract",
+      "name": "replay_py_intact",
+      "passed": true,
+      "detail": "SHA-256 must match starter"
+    },
+    {
+      "family": "integrity_and_contract",
+      "name": "audit_py_intact",
+      "passed": true,
+      "detail": "SHA-256 must match starter"
+    },
+    {
+      "family": "integrity_and_contract",
+      "name": "entry_modules_present",
+      "passed": true,
+      "detail": "waveforms.py and beat_overlay.py present"
+    },
+    {
+      "family": "resource_and_budget",
+      "name": "main_worker_execution",
+      "passed": false,
+      "detail": "worker closed stdout early (code=None, got 0/192 bytes); stderr=Traceback (most recent call last):\n  File \"/workspace/replay.py\", line 38, in <module>\n    replay()\n  File \"/workspace/replay.py\", line 16, in replay\n    groups = np.asarray(link(log))\n                        ^^^^^^^^^\n  File \"/workspace/waveforms.py\", line 24, in link\n    raise NotImplementedError\nNotImplementedError"
+    }
+  ],
+  "timing_sec": {
+    "main_worker": 1.521
+  },
+  "peak_combined_rss_mb": 129.8,
+  "abort_reason": "worker closed stdout early (code=None, got 0/192 bytes); stderr=Traceback (most recent call last):\n  File \"/workspace/replay.py\", line 38, in <module>\n    replay()\n  File \"/workspace/replay.py\", line 16, in replay\n    groups = np.asarray(link(log))\n                        ^^^^^^^^^\n  File \"/workspace/waveforms.py\", line 24, in link\n    raise NotImplementedError\nNotImplementedError"
+}

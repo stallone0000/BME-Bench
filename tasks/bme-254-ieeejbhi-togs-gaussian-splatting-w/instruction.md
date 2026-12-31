@@ -1,0 +1,5 @@
+Reconstruct a time-varying cerebral angiogram from sparse rotational subtraction frames. You have an approximate 3D vessel scaffold from a separate acquisition. Its centerlines are stable but its widths need calibration. A moving bolus, overlapping branches, detector registration error and residual subtraction structure all affect apparent contrast. A single frame near peak enhancement can give a misleading picture of distal filling.
+
+Extend the existing renderer in `/workspace/gaussian_renderer/__init__.py` and scene model in `/workspace/scene/gaussian_model.py` to recover one consistent dynamic scene per study. The evaluator uses your model to synthesize clean views at new pose/time combinations and checks the inferred anatomy, motion and contrast dynamics against phantom truth. This offline reconstruction exercise uses synthetic data only.
+
+Read `/workspace/CONTRACT.md` for the physical conventions, interfaces and all acceptance criteria. Run `cd /workspace && python3 smoke.py` for an interface check. Leave both implementations and any supporting source files in the workspace.

@@ -1,0 +1,7 @@
+*** Begin Patch
+*** Update File: eeg/recovery.py
+@@
+         terminal[self.baseline, self.state_size - 2:self.state_size] += (
+-            memory_weights @ record["drive"].transpose(0, 2, 1)[..., None])[..., 0, 0]
++            np.einsum("t,ctw->cw", memory_weights, record["drive"]))
+*** End Patch

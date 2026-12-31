@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-208-neurips-spera-spherical-prior-eeg",
+  "gate_mode": "sol62_medium_x1",
+  "round": 1,
+  "updated_utc": "2026-12-31T05:57:05+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-208-neurips-spera-sp-r1-a1-1798695774/bme-208-neurips-spera-spherical__3pJEkVG",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 49,
+      "verifier_summary": "ame\": \"pooled_contact\",\n      \"passed\": true,\n      \"detail\": \"value=0.476012 ceiling=0.691 headroom=+31.11%\",\n      \"metrics\": {\n        \"value\": 0.4760120956972684,\n        \"ceiling\": 0.691,\n        \"headroom_pct\": 31.112576599526996\n      }\n    },\n    {\n      \"family\": \"F8_pooled_and_resource_budget\",\n      \"name\": \"peak_rss_under_3GiB\",\n      \"passed\": true,\n      \"detail\": \"peak_rss=575.1 MiB (limit 3072 MiB)\"\n    },\n    {\n      \"family\": \"F8_pooled_and_resource_budget\",\n      \"name\": \"wall_time_under_580s\",\n      \"passed\": true,\n      \"detail\": \"elapsed=389.47s (limit 580s)\"\n    }\n  ]\n}\n",
+      "command_executions": 28,
+      "reasoning_output_tokens": 5618,
+      "solve_postmortem": "Total completed items: 4 agent messages, 14 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the acquisition contract and supplied modules, then implement the packet decoder and run the requested smoke check.\n[msg 2] The acquisition model gives a way to score every allowed burst offset and contact label. I’ll use those probabilities to combine the voltage estimates and carry the electrode baseline forward across montage changes.\n[msg 3] The acquisition model gives a way to score every allowed burst offset and contact label. I’ll use those probabilities to combine the voltage estimates and carry the electrode baseline forward across montage changes.\n[msg 4] The requested smoke check passed. I also exercised changing montages and burst gaps on synthetic 40-gate streams, including deterministic replay. I’ll check the filter’s numerical behavior and CPU cost across the supported dimensions.\n[msg 5] Implemented causal EEG recovery. Each packet returns a 32-member clean scalp ensemble on the original head grid, a burst-offset probability distribution, and a contact-fault probability distribution. The filter tracks electrode charge across dropped samples and montage changes, using a Gaussian state approximation for each timing and contact hypothesis.\n\n`python3 /workspace/smoke.py` passed. Synthetic 40-gate checks also confirmed deterministic r\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; rg --files; cat CONTRACT.md'\n  [exit=0] /bin/bash -lc 'ls -l eeg; cat eeg/spatial.py; cat eeg/encoder.py; cat smoke.py'\n  [exit=0] /bin/bash -lc \"cat eeg/config.py eeg/views.py; python - <<'PY' import scipy,numpy,threadpoolctl print(scipy.__version__,numpy.__version__,threadpoolctl.threadpool_info()) PY ls -a \n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import scipy,numpy,torch print(scipy.__version__,numpy.__version__,torch.get_num_threads()) import threadpoolctl print(threadpoolctl.threadpool_info\n  [exit=1] /bin/bash -lc \"sed -i '/\"'^        raise NotImplementedError$/c'\"\\\\        import numpy as np\\\\n\\\\n        with torch.no_grad():\\\\n            coords = torch.as_tensor(np.concatena\n  [exit=0] /bin/bash -lc \"sed -i 's/(memory_weights @ record\\\\[\\\"drive\\\"\\\\].transpose(0, 2, 1)\\\\[\\\\.\\\\.\\\\., None\\\\])\\\\[\\\\.\\\\.\\\\., 0, 0\\\\]/np.einsum(\\\"t,ctw->cw\\\", memory_weights, record[\\\"dri\n  [exit=0] /bin/bash -lc 'python3 /workspace/smoke.py'\n  [exit=0] /bin/bash -lc \"cat > /tmp/mobile_check.py <<'PY' import numpy as np import torch from time import perf_counter from eeg.config import EEGModelConfig from eeg.spatial import Pairwis\n  [exit=0] /bin/bash -lc \"cp eeg/recovery.py /tmp/recovery_shared.py python3 - <<'PY' from pathlib import Path p=Path('eeg/recovery.py') s=p.read_text() start=s.index('        if self.probabi\n  [exit=0] /bin/bash -lc \"cp eeg/recovery.py /tmp/recovery_paired.py python3 - <<'PY' from pathlib import Path p=Path('eeg/recovery.py') s=p.read_text().replace('    # The other half of the e\n  [exit=0] /bin/bash -lc \"python3 /workspace/smoke.py python3 - <<'PY' from pathlib import Path s=Path('/tmp/mobile_check.py').read_text().split('net=instrument()')[0] s=s.replace('    for pa\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path import cProfile,pstats exec(Path('/tmp/mobile_check.py').read_text().split('net=instrument()')[0]) net=instrument() with th\n  [exit=0] /bin/bash -lc 'ls -la eeg; nl -ba eeg/spatial.py | tail -14; nl -ba eeg/encoder.py | tail -12; wc -c eeg/*.py'\n ",
+      "elapsed_sec": 851.13,
+      "job_name": "bme-sol-bme-208-neurips-spera-sp-r1-a1-1798695774",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 1
+    }
+  ]
+}

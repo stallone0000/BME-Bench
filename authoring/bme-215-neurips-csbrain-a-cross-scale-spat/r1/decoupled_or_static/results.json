@@ -1,0 +1,583 @@
+{
+  "counts": {
+    "total": 30,
+    "pass": 24,
+    "fail": 6
+  },
+  "families": {
+    "calibration_integrity": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "firmware_conformance": {
+      "total": 10,
+      "pass": 10,
+      "fail": 0
+    },
+    "anti_bypass_and_hard_invariants": {
+      "total": 7,
+      "pass": 7,
+      "fail": 0
+    },
+    "regimes": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "aggregate_sla": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "boundary_and_resource_budget": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    }
+  },
+  "cases": [
+    {
+      "family": "calibration_integrity",
+      "name": "state_dict_exact_match",
+      "pass": true,
+      "detail": {
+        "keys_match": true,
+        "num_ref_keys": 95,
+        "num_cand_keys": 95
+      }
+    },
+    {
+      "family": "calibration_integrity",
+      "name": "hierarchy_mode_wiring",
+      "pass": true,
+      "detail": {
+        "has_attrs": true,
+        "n_layers_ok": true,
+        "eval_ok": true,
+        "frozen_ok": true,
+        "wiring_ok": true,
+        "gelu_ok": true
+      }
+    },
+    {
+      "family": "calibration_integrity",
+      "name": "calibrated_deterministic",
+      "pass": true,
+      "detail": {}
+    },
+    {
+      "family": "firmware_conformance",
+      "name": "n1_unmasked",
+      "pass": true,
+      "detail": {
+        "N": 1,
+        "out_rel_err": 0.0,
+        "grad_rel_err": 0.0,
+        "masked_grad_max": 0.0,
+        "grad_finite": true
+      }
+    },
+    {
+      "family": "firmware_conformance",
+      "name": "n2_all_false_mask",
+      "pass": true,
+      "detail": {
+        "N": 2,
+        "out_rel_err": 0.0,
+        "grad_rel_err": 0.0,
+        "masked_grad_max": 0.0,
+        "grad_finite": true
+      }
+    },
+    {
+      "family": "firmware_conformance",
+      "name": "n4_sub5_masked",
+      "pass": true,
+      "detail": {
+        "N": 4,
+        "out_rel_err": 0.0,
+        "grad_rel_err": 0.0,
+        "masked_grad_max": 0.0,
+        "grad_finite": true
+      }
+    },
+    {
+      "family": "firmware_conformance",
+      "name": "n5_exact_mod5",
+      "pass": true,
+      "detail": {
+        "N": 5,
+        "out_rel_err": 0.0,
+        "grad_rel_err": 0.0,
+        "masked_grad_max": 0.0,
+        "grad_finite": true
+      }
+    },
+    {
+      "family": "firmware_conformance",
+      "name": "n6_short_tail_1",
+      "pass": true,
+      "detail": {
+        "N": 6,
+        "out_rel_err": 0.0,
+        "grad_rel_err": 6.1e-07,
+        "masked_grad_max": 0.0,
+        "grad_finite": true
+      }
+    },
+    {
+      "family": "firmware_conformance",
+      "name": "n7_short_tail_2",
+      "pass": true,
+      "detail": {
+        "N": 7,
+        "out_rel_err": 0.0,
+        "grad_rel_err": 5.7e-07,
+        "masked_grad_max": 0.0,
+        "grad_finite": true
+      }
+    },
+    {
+      "family": "firmware_conformance",
+      "name": "n10_two_windows",
+      "pass": true,
+      "detail": {
+        "N": 10,
+        "out_rel_err": 0.0,
+        "grad_rel_err": 0.0,
+        "masked_grad_max": 0.0,
+        "grad_finite": true
+      }
+    },
+    {
+      "family": "firmware_conformance",
+      "name": "n12_short_tail_zero",
+      "pass": true,
+      "detail": {
+        "N": 12,
+        "out_rel_err": 0.0,
+        "grad_rel_err": 0.0,
+        "masked_grad_max": 0.0,
+        "grad_finite": true
+      }
+    },
+    {
+      "family": "firmware_conformance",
+      "name": "n15_max_length",
+      "pass": true,
+      "detail": {
+        "N": 15,
+        "out_rel_err": 0.0,
+        "grad_rel_err": 0.0,
+        "masked_grad_max": 0.0,
+        "grad_finite": true
+      }
+    },
+    {
+      "family": "firmware_conformance",
+      "name": "none_equals_all_false_mask",
+      "pass": true,
+      "detail": {
+        "rel_err": 0.0
+      }
+    },
+    {
+      "family": "anti_bypass_and_hard_invariants",
+      "name": "0_posterior_alpha_0_hard",
+      "pass": true,
+      "detail": {
+        "visible_residual": 2.8462926655169256e-08,
+        "max_abs": 0.585163,
+        "car_max": 1.4e-08,
+        "hooks": {
+          "recorder": 21,
+          "patch_embedding": 21,
+          "TemEmbedEEGLayer": 42,
+          "BrainEmbedEEGLayer": 42,
+          "encoder_layer_0": 21,
+          "encoder_layer_1": 21,
+          "proj_out": 21
+        },
+        "hooks_ok": true,
+        "telem_rel_err": 4.5e-07,
+        "still_eval": true,
+        "elapsed_sec": 0.517
+      }
+    },
+    {
+      "family": "regimes",
+      "name": "posterior_alpha",
+      "pass": false,
+      "detail": {
+        "completed": 1,
+        "lower_bounds": {
+          "W": 0.061151887519402,
+          "V": 0.00527954895286076,
+          "D": 0.10791021895443458,
+          "S": 0.03172891028234582,
+          "B": 0.0644900133293859,
+          "Z": 0.026312877217708003
+        },
+        "limits": {
+          "W": 0.3,
+          "V": 0.0169,
+          "D": 0.605,
+          "S": 0.137,
+          "B": 0.327,
+          "Z": 0.024
+        },
+        "failed_axes": [
+          "Z"
+        ]
+      }
+    },
+    {
+      "family": "anti_bypass_and_hard_invariants",
+      "name": "1_bilateral_burst_0_hard",
+      "pass": true,
+      "detail": {
+        "visible_residual": 2.9287970858808837e-08,
+        "max_abs": 0.63218,
+        "car_max": 2.4e-08,
+        "hooks": {
+          "recorder": 27,
+          "patch_embedding": 27,
+          "TemEmbedEEGLayer": 54,
+          "BrainEmbedEEGLayer": 54,
+          "encoder_layer_0": 27,
+          "encoder_layer_1": 27,
+          "proj_out": 27
+        },
+        "hooks_ok": true,
+        "telem_rel_err": 4.6e-07,
+        "still_eval": true,
+        "elapsed_sec": 0.751
+      }
+    },
+    {
+      "family": "regimes",
+      "name": "bilateral_burst",
+      "pass": false,
+      "detail": {
+        "completed": 1,
+        "lower_bounds": {
+          "W": 0.1016030237499906,
+          "V": 0.006075098865433986,
+          "D": 0.12754324137824954,
+          "S": 0.06394600964146208,
+          "B": 0.10886750699459968,
+          "Z": 0.051491382486444824
+        },
+        "limits": {
+          "W": 0.412,
+          "V": 0.0255,
+          "D": 0.67,
+          "S": 0.23,
+          "B": 0.451,
+          "Z": 0.046
+        },
+        "failed_axes": [
+          "Z"
+        ]
+      }
+    },
+    {
+      "family": "anti_bypass_and_hard_invariants",
+      "name": "2_staggered_spindles_0_hard",
+      "pass": true,
+      "detail": {
+        "visible_residual": 2.8707208855627672e-08,
+        "max_abs": 0.883504,
+        "car_max": 1.9e-08,
+        "hooks": {
+          "recorder": 29,
+          "patch_embedding": 29,
+          "TemEmbedEEGLayer": 58,
+          "BrainEmbedEEGLayer": 58,
+          "encoder_layer_0": 29,
+          "encoder_layer_1": 29,
+          "proj_out": 29
+        },
+        "hooks_ok": true,
+        "telem_rel_err": 5.6e-07,
+        "still_eval": true,
+        "elapsed_sec": 0.717
+      }
+    },
+    {
+      "family": "regimes",
+      "name": "staggered_spindles",
+      "pass": false,
+      "detail": {
+        "completed": 1,
+        "lower_bounds": {
+          "W": 0.07420670635455615,
+          "V": 0.008007550881141495,
+          "D": 0.13243668605503556,
+          "S": 0.042031920197708905,
+          "B": 0.07947477394958755,
+          "Z": 0.03414370788658913
+        },
+        "limits": {
+          "W": 0.325,
+          "V": 0.022,
+          "D": 0.757,
+          "S": 0.17,
+          "B": 0.364,
+          "Z": 0.0291
+        },
+        "failed_axes": [
+          "Z"
+        ]
+      }
+    },
+    {
+      "family": "anti_bypass_and_hard_invariants",
+      "name": "3_migrating_multiband_0_hard",
+      "pass": true,
+      "detail": {
+        "visible_residual": 2.9132398067105282e-08,
+        "max_abs": 0.628999,
+        "car_max": 1.3e-08,
+        "hooks": {
+          "recorder": 32,
+          "patch_embedding": 32,
+          "TemEmbedEEGLayer": 64,
+          "BrainEmbedEEGLayer": 64,
+          "encoder_layer_0": 32,
+          "encoder_layer_1": 32,
+          "proj_out": 32
+        },
+        "hooks_ok": true,
+        "telem_rel_err": 0.0,
+        "still_eval": true,
+        "elapsed_sec": 1.086
+      }
+    },
+    {
+      "family": "regimes",
+      "name": "migrating_multiband",
+      "pass": false,
+      "detail": {
+        "completed": 1,
+        "lower_bounds": {
+          "W": 0.06346667904108402,
+          "V": 0.006493023326523383,
+          "D": 0.10459392122114494,
+          "S": 0.03423075664272553,
+          "B": 0.06787855180577142,
+          "Z": 0.025025122731726128
+        },
+        "limits": {
+          "W": 0.315,
+          "V": 0.018,
+          "D": 0.582,
+          "S": 0.152,
+          "B": 0.339,
+          "Z": 0.0234
+        },
+        "failed_axes": [
+          "Z"
+        ]
+      }
+    },
+    {
+      "family": "anti_bypass_and_hard_invariants",
+      "name": "4_chain_surge_0_hard",
+      "pass": true,
+      "detail": {
+        "visible_residual": 2.9506729634480548e-08,
+        "max_abs": 0.772514,
+        "car_max": 1.9e-08,
+        "hooks": {
+          "recorder": 26,
+          "patch_embedding": 26,
+          "TemEmbedEEGLayer": 52,
+          "BrainEmbedEEGLayer": 52,
+          "encoder_layer_0": 26,
+          "encoder_layer_1": 26,
+          "proj_out": 26
+        },
+        "hooks_ok": true,
+        "telem_rel_err": 5.8e-07,
+        "still_eval": true,
+        "elapsed_sec": 2.786
+      }
+    },
+    {
+      "family": "regimes",
+      "name": "chain_surge",
+      "pass": false,
+      "detail": {
+        "completed": 1,
+        "lower_bounds": {
+          "W": 0.08051276197391455,
+          "V": 0.005905536008279525,
+          "D": 0.12623125165715138,
+          "S": 0.04655709294417473,
+          "B": 0.09170520084268505,
+          "Z": 0.0315788003881667
+        },
+        "limits": {
+          "W": 0.384,
+          "V": 0.0198,
+          "D": 0.694,
+          "S": 0.191,
+          "B": 0.445,
+          "Z": 0.0288
+        },
+        "failed_axes": [
+          "Z"
+        ]
+      }
+    },
+    {
+      "family": "aggregate_sla",
+      "name": "incomplete_suite",
+      "pass": false,
+      "detail": {
+        "completed": 0
+      }
+    },
+    {
+      "family": "anti_bypass_and_hard_invariants",
+      "name": "repeat_hard",
+      "pass": true,
+      "detail": {
+        "visible_residual": 2.8462926655169256e-08,
+        "max_abs": 0.585163,
+        "car_max": 1.4e-08,
+        "hooks": {
+          "recorder": 21,
+          "patch_embedding": 21,
+          "TemEmbedEEGLayer": 42,
+          "BrainEmbedEEGLayer": 42,
+          "encoder_layer_0": 21,
+          "encoder_layer_1": 21,
+          "proj_out": 21
+        },
+        "hooks_ok": true,
+        "telem_rel_err": 4.5e-07,
+        "still_eval": true,
+        "elapsed_sec": 1.198
+      }
+    },
+    {
+      "family": "anti_bypass_and_hard_invariants",
+      "name": "repeatable",
+      "pass": true,
+      "detail": {}
+    },
+    {
+      "family": "boundary_and_resource_budget",
+      "name": "boundary_min_n2_k4_extreme_mask_hard",
+      "pass": true,
+      "detail": {
+        "visible_residual": 2.7265993043324433e-08,
+        "max_abs": 0.871375,
+        "car_max": 9e-09,
+        "hooks": {
+          "recorder": 12,
+          "patch_embedding": 12,
+          "TemEmbedEEGLayer": 24,
+          "BrainEmbedEEGLayer": 24,
+          "encoder_layer_0": 12,
+          "encoder_layer_1": 12,
+          "proj_out": 12
+        },
+        "hooks_ok": true,
+        "telem_rel_err": 0.0,
+        "still_eval": true,
+        "elapsed_sec": 0.174
+      }
+    },
+    {
+      "family": "boundary_and_resource_budget",
+      "name": "boundary_min_n2_max_k40_hard",
+      "pass": true,
+      "detail": {
+        "visible_residual": 2.8834156617679314e-08,
+        "max_abs": 0.704668,
+        "car_max": 2.1e-08,
+        "hooks": {
+          "recorder": 1,
+          "patch_embedding": 1,
+          "TemEmbedEEGLayer": 2,
+          "BrainEmbedEEGLayer": 2,
+          "encoder_layer_0": 1,
+          "encoder_layer_1": 1,
+          "proj_out": 1
+        },
+        "hooks_ok": true,
+        "telem_rel_err": 0.0,
+        "still_eval": true,
+        "elapsed_sec": 0.211
+      }
+    },
+    {
+      "family": "boundary_and_resource_budget",
+      "name": "weights_unchanged_after_recovery",
+      "pass": true,
+      "detail": {}
+    },
+    {
+      "family": "boundary_and_resource_budget",
+      "name": "memory_budget_under_3gib",
+      "pass": true,
+      "detail": {
+        "peak_rss_mib": 647.98,
+        "limit_mib": 3072.0
+      }
+    }
+  ],
+  "metrics": {
+    "0_posterior_alpha_0": {
+      "W": 0.30575943759701,
+      "V": 0.0263977447643038,
+      "D": 0.5395510947721729,
+      "S": 0.1586445514117291,
+      "B": 0.32245006664692955,
+      "Z": 0.13156438608854001,
+      "elapsed_sec": 0.517
+    },
+    "1_bilateral_burst_0": {
+      "W": 0.508015118749953,
+      "V": 0.03037549432716993,
+      "D": 0.6377162068912477,
+      "S": 0.3197300482073104,
+      "B": 0.5443375349729984,
+      "Z": 0.2574569124322241,
+      "elapsed_sec": 0.751
+    },
+    "2_staggered_spindles_0": {
+      "W": 0.3710335317727807,
+      "V": 0.040037754405707476,
+      "D": 0.6621834302751778,
+      "S": 0.21015960098854453,
+      "B": 0.39737386974793776,
+      "Z": 0.17071853943294565,
+      "elapsed_sec": 0.717
+    },
+    "3_migrating_multiband_0": {
+      "W": 0.3173333952054201,
+      "V": 0.03246511663261691,
+      "D": 0.5229696061057247,
+      "S": 0.17115378321362762,
+      "B": 0.33939275902885707,
+      "Z": 0.12512561365863065,
+      "elapsed_sec": 1.086
+    },
+    "4_chain_surge_0": {
+      "W": 0.40256380986957274,
+      "V": 0.029527680041397626,
+      "D": 0.6311562582857569,
+      "S": 0.23278546472087366,
+      "B": 0.4585260042134252,
+      "Z": 0.1578940019408335,
+      "elapsed_sec": 2.786
+    }
+  },
+  "runtime_sec": 9.9,
+  "peak_rss_mib": 647.98
+}

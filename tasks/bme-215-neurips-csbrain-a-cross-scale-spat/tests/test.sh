@@ -19,7 +19,7 @@ export VERIFIER_WORKSPACE="/workspace"
 export VERIFIER_LOG_DIR="/logs/verifier"
 
 set +e
-python3 /tests/run_verifier.py
+timeout -k 5s 1480s python3 /tests/run_verifier.py
 rc=$?
 set -e
 

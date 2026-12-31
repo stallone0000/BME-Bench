@@ -1,7 +1,7 @@
-# Restore a mobile EEG stream during cap motion
+# Recover mobile EEG across unreported montage changes
 
-An EEG recorder delivers a full bank of bipolar leads and a second bank of short bursts with missing start markers. When the cap moves, the electrode locations and cable pickup change together. The front end retains electrode charge even through dropped samples and montage changes.
+A wearable recorder can switch among three bipolar montages after a contact fault. Its route indicator is unreliable. The switch changes the baseline response and mains pickup, and may reset the burst clock. The amplifier clips large excursions. Even disconnected electrodes retain charge.
 
-Extend the supplied geometry and encoder modules in `/workspace/eeg`. At each packet deadline, return a clean scalp ensemble on the original head grid and probability distributions for burst timing and faulty contact. Each packet is final. The assembled stream must preserve masked encoder features, spectral relationships and power uncertainty.
+Extend the supplied geometry and encoder modules in `/workspace/eeg`. Commit a clean scalp ensemble on the original grid and probability distributions for burst timing and physical contact location at the end of each 50 ms packet. The assembled stream must preserve masked encoder features, spectral relationships and power uncertainty.
 
-Read `/workspace/CONTRACT.md` for the acquisition law, API and scoring limits. Work offline on CPU. Run `python3 /workspace/smoke.py` for a single interface check. The verifier calls the edited methods directly.
+Read `/workspace/CONTRACT.md` for the acquisition law, interface and limits. Work offline on CPU. Run `python3 /workspace/smoke.py` for a single interface check. The verifier calls the edited methods directly.

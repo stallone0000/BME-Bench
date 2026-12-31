@@ -1,0 +1,13 @@
+set -eu
+until grep -q '^peak' runs/fresh2.log && grep -q '^peak' runs/nop.log; do sleep 2; done
+mkdir -p calibration
+mv runs/*.log calibration/
+cp calibration/audit.log runs/
+bash dockercheck build > runs/build.log 2>&1
+(
+ for i in 1 2; do bash dockercheck oracle > runs/dev$i.log 2>&1; done
+ for i in 1 2; do bash dockercheck oracle "$PWD/fresh" > runs/fresh$i.log 2>&1; done
+) &
+ver=$!
+bash controls
+wait "$ver"

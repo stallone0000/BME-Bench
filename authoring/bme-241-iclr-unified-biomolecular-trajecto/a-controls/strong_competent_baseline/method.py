@@ -78,33 +78,113 @@ def cycle(x):
 
 
 def state_prob(x,delta,y,sd,valid):
-    # Bounded residual matched filter across the two independent
-    # observations, then a short median filter on the selected state.
-    from scipy.ndimage import median_filter
+    # Compare coherent screw states, profiling an optional nuisance
+    # translation per helix so that a readout slip need not imply motion.
     n = len(y)
-    def energy(r):
-        u = (r*r).sum(-1,keepdims=True)/(sd**2+.10)
-        return (valid*np.minimum(u,16)).reshape(n,2,4,13).sum(-1)
-    res = y-records(x)
-    zero = energy(res)
+    view = (n,2,4,13,1)
+    var = sd.reshape(view)**2+.045
+    keep = valid.reshape(view)
+    res = (y-records(x)).reshape(n,2,4,13,3)
+    def cost(r):
+        u = (r*r).sum(-1,keepdims=True)/var
+        wt = keep/(1+(u/30)**2)/var
+        shift = (r*wt).sum(3,keepdims=True)/(.05+wt.sum(3,keepdims=True))
+        adjusted = r-shift
+        v = (adjusted**2).sum(-1,keepdims=True)/var
+        return np.minimum((keep*np.minimum(u,21)).sum((3,4)),
+                          (keep*np.minimum(v,21)).sum((3,4))+12)
+    zero = cost(res)
     odds = np.zeros((n+1,9))
     for k in range(2):
-        diff = zero-energy(res-records(delta[:,k].reshape(x.shape)))
+        diff = (zero-cost(res-records(delta[:,k]).reshape(res.shape))).clip(-60,60)
         odds[:-1,1+4*k:5+4*k] += diff[:,0]
         odds[1:,1+4*k:5+4*k] += diff[:,1]
-    odds[:,0] = 13.
-    states = np.eye(9)[odds.argmax(1)]
-    smooth = median_filter(states,(3,1),mode="nearest")
-    return smooth[:,1:].reshape(n+1,2,4,1,1)
+    # Coupled opposite signs and separate single-chain alternatives.
+    basis = np.eye(4)
+    pair = (basis[:,None]-basis[None])[~np.eye(4,dtype=bool)]
+    states = np.concatenate([np.zeros((1,4)),basis,-basis,pair])
+    flags = np.concatenate([states>0,states<0],1)
+    odds = odds[:,1:]@flags.T
+    trans = np.eye(len(states))*.9
+    trans[0,1:] = .005
+    trans[1:,0] = .1
+    emit = np.exp(.36*(odds-odds.max(1,keepdims=True)))
+    post = emit.copy()
+    for p in (post,post[::-1]):
+        alpha = trans[0].copy()
+        for i in range(len(p)):
+            p[i] *= alpha
+            alpha = (alpha*emit[i if p.strides[0]>0 else n-i]) @ trans
+            alpha /= alpha.sum()
+    return ((post/post.sum(1,keepdims=True))@flags).reshape(n+1,2,4,1,1)
 
 
-def calibrate(raw,expected,center,w):
-    # Moving least squares fit of the calibration along each detector axis.
-    from scipy.ndimage import gaussian_filter1d
-    def pool(a):
-        return gaussian_filter1d(a.sum(1),2.1,axis=0)
-    x = expected-center
-    return 1+(pool(w*x*(raw-expected))/(pool(w*x*x)+40))[:,None].clip(-.22,.22)
+def partition(features, penalty):
+    """Segment noisy local affine coefficients with a cost per jump."""
+    n = len(features)
+    sums = np.vstack([np.zeros(features.shape[1]), features.cumsum(0)])
+    i,j = np.triu_indices(n+1,8)
+    score = np.full((n+1,n+1),np.inf)
+    score[j,i] = penalty - ((sums[j]-sums[i])**2).sum(1)/(j-i)
+    total = np.full(n+1,np.inf)
+    total[0] = 0.
+    back = np.zeros(n+1,int)
+    for end in range(8,n+1):
+        cost = total+score[end]
+        back[end] = cost.argmin()
+        total[end] = cost[back[end]]
+    ends = [n]
+    while ends[-1]:
+        ends.append(back[ends[-1]])
+    return np.array(ends[::-1])
+
+
+def pool(x,edges):
+    return np.repeat(np.add.reduceat(x,edges[:-1],axis=0),np.diff(edges),axis=0)
+
+
+def relative(x,y,valid,edges=None,init=None):
+    # Normalize the intercept to the scale of a detector coordinate.
+    X = np.concatenate([x,np.full_like(x[:,:,:1],6)],2)
+    w = valid
+    eye = np.eye(4,3)
+    for i in range(4 if edges is None else 2):
+        if init is not None:
+            r2 = ((y-X@init)**2).sum(-1,keepdims=True)
+            w = valid/(1+(r2/(3.2 if edges is None else 1.9))**2)
+        h = X.transpose(0,2,1)*w.transpose(0,2,1)
+        lhs,rhs = h@X,h@y
+        if edges is not None:
+            lhs,rhs = pool(lhs,edges),pool(rhs,edges)
+        init = np.linalg.solve(lhs+8*np.eye(4),rhs+8*eye)
+    return init
+
+
+def stretch(model,measured,wt,edges=None):
+    m = model.transpose(0,2,1)*wt.transpose(0,2,1)
+    h,y = m@model, m@measured
+    if edges is not None:
+        h,y = pool(h,edges),pool(y,edges)
+    g = np.linalg.solve(h+20*np.eye(3),y+20*np.eye(3))
+    l,q = np.linalg.eigh(.5*(g+g.transpose(0,2,1)))
+    return (q*l.clip(.8,1.2)[:,None])@q.transpose(0,2,1)
+
+
+def initialize(ref,y0,yt,valid):
+    d = (y0*valid).sum(1,keepdims=True)/valid.sum(1,keepdims=True)
+    M = relative(y0-d,yt-d,valid)
+    edges = partition(M.reshape(len(d),-1),.10)
+    M = relative(y0-d,yt-d,valid,edges,M)
+    # Allow missing subunits when locating the optical center.
+    X = np.broadcast_to(ref,y0.shape)
+    w = valid
+    for _ in range(4):
+        R,d = pose(X,y0,w)
+        w = valid/(1+(((y0-X@R-d)**2).sum(-1,keepdims=True)/24)**2)
+    M = relative(y0-d,yt-d,valid,edges,M)
+    single = stretch(X@R,y0-d,w)
+    blocks = partition(single.reshape(len(d),-1),.063)
+    return R,d,edges,M,blocks,stretch(X@R,y0-d,w,blocks)
 
 
 def repair(ref,x):
@@ -122,21 +202,69 @@ def repair(ref,x):
     return x
 
 
+def consensus(model,y,visible,var,R,d):
+    # Fit pose using internal vectors of every helix, and a consensus
+    # subset of their centroids. Compare with a penalized slip likelihood.
+    n = len(model)
+    shape = (n,2,4,13,1)
+    vec = shape[:-1]+(3,)
+    y = y.reshape(vec)
+    model = model.reshape(vec)
+    var = var.reshape(shape)
+    visible = visible.reshape(shape)
+    def pool(a):
+        return a.sum((1,3),keepdims=True)
+    def mean(x,w):
+        return pool(x*w)/np.maximum(pool(w),1e-9)
+    err = y-model@R[:,None,None]-d[:,None,None]
+    w = visible/var
+    for _ in range(3):
+        e = err-mean(err,w)
+        w = visible/(var*(1+((e*e).sum(-1,keepdims=True)/var/19)**2))
+    ym = mean(y,w)
+    xm = mean(model,w)
+    best = np.full(n,np.inf)
+    for k in range(-1,4):
+        use = np.arange(4)[None,None,:,None,None]!=k
+        mw = pool(w)*use
+        mass = np.maximum(mw.sum(2,keepdims=True),1.e-7)
+        xc = (mw*xm).sum(2,keepdims=True)/mass
+        yc = (mw*ym).sum(2,keepdims=True)/mass
+        X = model-np.where(use,xc,xm)
+        Y = y-np.where(use,yc,ym)
+        U,_,V = np.linalg.svd((w*X).reshape(n,-1,3).transpose(0,2,1)@Y.reshape(n,-1,3))
+        U[:,:,2] *= np.linalg.det(U@V)[:,None]
+        rot = U@V
+        shift = (yc-xc@rot[:,None,None]).reshape(n,1,3)
+        r = y-model@rot[:,None,None]-shift[:,None,None]
+        within = r-mean(r,w)
+        cost = pool(w*np.sum(within**2,-1,keepdims=True))
+        cost += np.minimum(19,pool(w)*(mean(r,w)**2).sum(-1,keepdims=True))
+        loss = cost.reshape(n,4).sum(1)
+        update = loss<best
+        R[update],d[update] = rot[update],shift[update]
+        best[update] = loss[update]
+    return R,d
+
+
 def reconstruct(ref,bank,y0,yt,t,sigma,mask):
     n = len(t)
-    if n < 5:
-        return yt.copy()
+    if not np.any(bank-bank[:1]):
+        rotation, center = pose(np.broadcast_to(ref, yt.shape),yt,mask[..., None])
+        return ref@rotation+center
     evaluate = atlas(ref,bank)
     z = np.zeros((n+1,3))
-    raw = np.concatenate([y0,(yt-(1-t)*y0)/t],axis=1)
+
     sd = np.concatenate([np.full_like(y0[:,:,:1],np.sqrt(.5)),
                          np.ones_like(y0[:,:,:1])*sigma*np.sqrt((1-t)/t)],1)
     visible = np.tile(mask,(1,2))[...,None]
-    R,d = pose(np.tile(ref,(n,2,1)),raw,visible/(sd**2+.7))
-    gain = 1.
+    valid = mask[...,None]
+    R,d,edges,M,blocks,H = initialize(ref,y0,yt,valid)
     prob = 0.
-    for it in range(17):
-        obs = (raw-d)/gain+d
+    for it in range(18):
+        first = (y0-d)@np.linalg.inv(H)+d
+        intermediate = (yt-d-6*M[:,3:])@np.linalg.inv(H@M[:,:3])+d
+        obs = np.concatenate([first,(intermediate-(1-t)*first)/t],axis=1)
         x,J = evaluate(z)
         if it in (2,5,9,14):
             prob = state_prob(x,cycle(x),(obs-d)@R.transpose(0,2,1),
@@ -145,6 +273,8 @@ def reconstruct(ref,bank,y0,yt,t,sigma,mask):
         physical -= physical.mean(1,keepdims=True)
         model = records(physical)
         var = sd**2+.012+.8*.5**it
+        if it in (3,7,12,16):
+            R,d = consensus(model,obs,visible,var,R,d)
         err = obs-model@R-d
         # Estimate coherent offsets from robust within-chain means.
         view = (n,2,4,13,1)
@@ -160,8 +290,16 @@ def reconstruct(ref,bank,y0,yt,t,sigma,mask):
         err = corrected-model@R-d
         wt = visible/(var*(1+((err**2).sum(-1,keepdims=True)/var/18)**2))
         R,d = pose(model,corrected,wt)
-        if it in (1,4,7,10,13,15):
-            gain = calibrate(raw,model@R+d+offset,d,wt)
+        if it in (0,1,3,5,8,11,14,16):
+            target = model@R+offset
+            obs_t = (yt-d-6*M[:,3:])@np.linalg.inv(M[:,:3])
+            measured = np.concatenate([y0-d,(obs_t-(1-t)*(y0-d))/t],axis=1)
+            if it in (1,5):
+                local = stretch(target,measured,wt)
+                blocks = partition(local.reshape(n,-1),.051)
+            H = stretch(target,measured,wt,blocks)
+            design = (1-t)*(y0-d)+t*(target[:,52:]@H)
+            M = relative(design,yt-d,valid,edges,M)
         residual = (corrected-d)@R.transpose(0,2,1)-model
         A = np.zeros((n+1,3,3))
         b = np.zeros((n+1,3))

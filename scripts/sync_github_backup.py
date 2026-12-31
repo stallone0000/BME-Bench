@@ -76,6 +76,10 @@ def copy_state_atomic(src_state: Path, lock_path: Path, dst_state: Path) -> dict
 def write_readme(st: dict) -> None:
     tasks = st.get("tasks", {})
     fin = [t for t in tasks.values() if t.get("state") == "FINALIZED"]
+    ctrl_p = SRC / "synth/CONTROL.sql.json"
+    ctrl = json.loads(ctrl_p.read_text()) if ctrl_p.exists() else {}
+    tgt_total = int(ctrl.get("target_finalized_total", 100))
+    sd_tgt = int(ctrl.get("subdomain_target", 10))
     themes = [
         "T01_BSP", "T02_BIIP_TECH", "T03_MIC", "T05_CSB", "T06_CPS",
         "T07_NRE", "T08_BSWS", "T09_BRB", "T10_TDST", "T11_BHI",
@@ -83,14 +87,14 @@ def write_readme(st: dict) -> None:
     rows = []
     for th in themes:
         n_fin = sum(1 for t in fin if t.get("subdomain") == th)
-        rows.append(f"| `{th}` | {n_fin} / 4 |")
+        rows.append(f"| `{th}` | {n_fin} / {sd_tgt} |")
     now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     readme = f"""# BME-Bench Backup Snapshot
 
-Automated stage backup of **BME-Bench-40** (10 official IEEE EMBC 2025 executable themes x 4 tasks, 2025-2026 paper+repo grounded, Harbor 0.28.0 + `gpt-6.2-sol medium` difficulty gate).
+Automated stage backup of **BME-Bench** (10 official IEEE EMBC 2025 executable themes, balanced scaling, 2025-2026 paper+repo grounded, Harbor 0.28.0 + `gpt-6.2-sol medium` difficulty gate).
 
 - **Snapshot UTC**: `{now_utc}`
-- **Finalized**: `{len(fin)} / 40`
+- **Finalized**: `{len(fin)} / {tgt_total}`
 
 ## Theme Progress
 | Theme | Finalized |
@@ -218,8 +222,11 @@ def main() -> int:
     diff_chk = run(["git", "diff", "--cached", "--quiet"], cwd=DST, check=False)
     fin_cnt = sum(1 for t in st.get("tasks", {}).values() if t.get("state") == "FINALIZED")
     now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+    ctrl_p = SRC / "synth/CONTROL.sql.json"
+    ctrl = json.loads(ctrl_p.read_text()) if ctrl_p.exists() else {}
+    tgt_total = int(ctrl.get("target_finalized_total", 100))
     if diff_chk.returncode != 0:
-        msg = f"backup: BME-Bench snapshot ({fin_cnt}/40 finalized, {now_utc})"
+        msg = f"backup: BME-Bench snapshot ({fin_cnt}/{tgt_total} finalized, {now_utc})"
         run(["git", "commit", "-m", msg], cwd=DST)
         committed = True
     else:

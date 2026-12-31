@@ -1,8 +1,8 @@
-# Role C Independent Engineering, Real-Systems & Anonymity Audit — `bme-180-naturemachin-cardiac-health-assess` (Round 1)
+# Role C Independent Engineering, Real-Systems & Anonymity Audit — `bme-180-naturemachin-cardiac-health-assess` (Round 1 Re-Audit)
 
-**Verdict**: **`needs_b_repair`** (Score: **58 / 100**)
+**Verdict**: **`ready_for_luna`** (Score: **95 / 100**)
 
-Role A's Round 1 task formulation, paper/repo grounding, anonymity, real-BME-systems authenticity, and contract fairness are **clean (0 Role A defects)**. However, **Role B's Round 1 verification is incomplete and inconsistent**: the on-disk native Harbor 0.28.0 `oracle` receipt still has **`reward.txt = 0.0` (69/80 pass, 11 ST failures)** from before Role B's 16:11 edit to `tests/generator.py`, `B-REPORT.md` and `B-STATUS.json` were never updated from Round 0 (timestamp 11:58), Round 0's winning strategy (`r0_winner`) was never verified to fail `0.0` on Role B's Round 1 tests, one per-regime metric (`sla:I + II:T`) sits at `12.30%` headroom (`< 15%`), and a residual Role B Docker image remains on disk.
+All prior Role B repair items have been independently verified on disk and resolved with zero remaining defects. Role A's Round 1 formulation, 2026 NMI / 2025 arXiv full-text paper + official repo grounding, Day-1 anonymity, real-BME-systems authenticity, and `CONTRACT.md` fairness are spotless, and Role B's final frozen Round 1 hidden verifier (`tests/`) passes fresh native Harbor 0.28.0 `oracle = 1.0` (`80/80`, `16.07%–34.32%` headroom across all 66 SLAs) and `nop = 0.0` (`4/5`) with zero exceptions while rejecting all 6 non-oracle controls (including `r0_winner` and two distinct competent baselines) with `0.0`.
 
 ---
 
@@ -10,60 +10,64 @@ Role A's Round 1 task formulation, paper/repo grounding, anonymity, real-BME-sys
 
 | Check | Result | Evidence |
 |---|---|---|
-| Publication year | **PASS** | `pub_year = 2026` (Nature Machine Intelligence 8(2), 220–233, DOI `10.1038/s42256-026-01180-5`; 2025 arXiv `2507.01045`) in `seed_spec.json` |
-| `paper.txt` (`>= 14,000` chars) | **PASS** | `61,199` bytes on disk (symlink to prefetched full text) |
-| `paper.pdf` (valid PDF) | **PASS** | `3,898,852` bytes, valid `%PDF-1.7` header, 15 pages |
-| `upstream-repo/` exact `head_sha` | **PASS** | `git rev-parse HEAD` = `a699d8909541a4ac1a629bebd5e13148df70b60b` (exact match to `seed_spec.json`) |
-| `PROVENANCE.md` mapping | **PASS** | Maps paper sections/figures/tables (Figs 1–4, 6–8; Tables 1–3) to exact upstream repo lines (`network/model.py`, `utils/preprocess.py`, `utils/extract_*_feature.py`) and explicitly separates upstream code from Round 0/1 benchmark extensions |
-| Critical-path source integration | **PASS** | `environment/network/backbone.py` preserves upstream `FeedForward`, `Attention` (pair-masked self-attention), `Transformer`, and `Encoder` signal path; `environment/network/model.py` preserves `ChannelWiseLinear` verbatim (LF-normalized); frozen `receiver.npy` (`56,149` flat `<f4` weights) is exercised on every beat and enforced by `zero_tokens` & `zero_readout` interventions (`standalone-bypass` fails `0.0`) |
+| Publication year | **PASS** | `pub_year = 2026` (*Nature Machine Intelligence* 8(2), 220–233, DOI `10.1038/s42256-026-01180-5`; 2025 arXiv `2507.01045v1`) in `seed_spec.json` |
+| `paper.txt` (`>= 14,000` chars) | **PASS** | `61,199` bytes on disk |
+| `paper.pdf` (valid PDF) | **PASS** | `3.8 MiB`, valid `%PDF-1.7`, 15 pages (`pdfinfo` verified) |
+| `upstream-repo/` exact `head_sha` | **PASS** | `git rev-parse HEAD` = `a699d8909541a4ac1a629bebd5e13148df70b60b` (exact match to `seed_spec.json` and `PROVENANCE.md`) |
+| `PROVENANCE.md` mapping | **PASS** | Maps concrete paper sections, figures, and tables (Figs 1–4, 6–8; Tables 1–3) to exact upstream repo files/lines (`network/model.py`, `utils/preprocess.py`, `utils/extract_*_feature.py`) and clearly distinguishes upstream mechanisms from synthetic Round 0/1 engineering extensions |
+| Critical-path source integration | **PASS** | `environment/network/backbone.py` preserves upstream `FeedForward`, pair-masked `Attention`, `Transformer`, and `Encoder`; `environment/network/model.py` preserves upstream `ChannelWiseLinear` verbatim (LF-normalized); frozen `network/receiver.npy` (`56,149` flat `<f4` weights) runs on every beat and is enforced via `zero_tokens` & `zero_readout` interventions (`ctrl2_bypass` scores `0.0`) |
 
 ---
 
 ## 2. Day-1 Anonymity & Zero Provenance Leak Check (PASS)
 
-- **Regex scan across `tasks/bme-180-naturemachin-cardiac-health-assess/`**: **0 matches** for paper title, authors (`Xiao Gu`, `guxiao`), venue (`Nature Machine Intelligence`), DOI (`10.1038`), arXiv/bioRxiv IDs (`2507.01045`), GitHub/GitLab URLs, model acronym (`CSFM`), dataset names (`CODE-Full`, `1.7 million`), local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal groups (`labdata`), `/data/shared`, or domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`).
-- **Binary payload audit (`network/receiver.npy`)**: Pure NumPy v1.0 header `{'descr': '<f4', 'fortran_order': False, 'shape': (56149,)}` (`224,596` payload bytes), zero pickled objects or embedded metadata.
+- **Regex scan across `tasks/bme-180-naturemachin-cardiac-health-assess/`**: **0 matches** for paper title, authors (`Xiao Gu`, `guxiao`), venue (`Nature Machine Intelligence`, `naturemachin`), DOI (`10.1038`, `42256-026-01180`), arXiv/bioRxiv IDs (`2507.01045`), GitHub/GitLab URLs, model acronym (`CSFM`), dataset figures (`1.7 million`), local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal groups (`labdata`), `/data/shared`, or domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`).
+- **Binary payload audit (`network/receiver.npy`)**: Pure NumPy v1.0 header `{'descr': '<f4', 'fortran_order': False, 'shape': (56149,)}` (`224,596` payload bytes), zero pickled objects or metadata.
 - **`task.toml` compliance**: `author_name = "BME-Bench"`, no `[verifier.environment]`, `cpus = 2`, `memory_mb = 4096`, `storage_mb = 8192`, `gpus = 0`, `verifier.timeout_sec = 1200.0`, `agent.timeout_sec = 3600.0`.
-- **Public SHA-256 integrity**: All 9 public files (`instruction.md`, `task.toml`, `environment/CONTRACT.md`, `environment/Dockerfile`, `environment/smoke.py`, `environment/network/{__init__.py,backbone.py,model.py,receiver.npy}`) match `PUBLIC-HANDOFF.md` byte-for-byte.
+- **Public SHA-256 integrity**: All 9 public files (`instruction.md`, `task.toml`, `environment/CONTRACT.md`, `environment/Dockerfile`, `environment/smoke.py`, `environment/network/{__init__.py,backbone.py,model.py,receiver.npy}`) match `PUBLIC-HANDOFF.md` byte-for-byte, and `network/model.py` lines 1–35 match `MODEL_PREFIX_SHA256 = f09ce13334241542d3cc7443290fe024c9368911ca471d49615bf3a6a8d3bf73`.
 
 ---
 
-## 3. Real-BME-Systems Authenticity Gate (PASS)
+## 3. Real-BME-Systems Authenticity & Anti-Shortcut Gate (PASS)
 
-- **Domain authenticity**: Genuine 250 Hz multimodal wearable ECG + optical PPG patch-transformer receiver and beat-causal 12-lead inverse ECG reconstruction grounded in 3D cardiac dipole lead fields, exact Einthoven & Goldberger limb-potential conservation (`III = II - I`, `aVR = -(I+II)/2`, `aVL = I - II/2`, `aVF = II - I/2`), physiological effort-lagged repolarization hysteresis (`h_n = 0.8 h_{n-1} + 0.2 e_n`), piecewise beat-clock warping (`D, S, Q, P`), strap reorientation / shared gain jumps, and two-beat total electrical outages requiring PPG-guided state continuity.
-- **Container & runtime compliance**: `environment/Dockerfile` uses authorized `bmebench-base-neuro-signal:arm64`, keeps default root user, sets single-threaded BLAS/OMP/MKL env vars, runs 100% offline deterministically, and stays well within the `<= 3 GiB` RAM budget (`1195.6 MiB` combined parent + worker peak RSS on oracle).
-- **Oracle honesty**: `solution/solve.sh` + `solution/estimator.py` preserves the immutable 35-line prefix of `network/model.py`, never reads `/tests/`, uses only `(wearable, ids, lost, calibration)`, and runs cleanly in ~`69.6 s` (`16.8×` faster than the `1170 s` internal budget).
+- **Authentic BME computation**: Genuine 250 Hz wearable dual-ECG + optical PPG patch-transformer receiver and beat-causal 12-lead inverse ECG reconstruction coupling 3D cardiac dipole lead fields, exact Einthoven & Goldberger limb-potential conservation (`<= 1e-5 mV`), physiological effort-lagged repolarization hysteresis (`h_n = 0.8 h_{n-1} + 0.2 e_n`), piecewise beat-clock warps (`D, S, Q, P`), unannounced strap reorientation / shared front-end gain switches, and four two-beat complete electrical outages requiring PPG-guided state continuity.
+- **Container & runtime compliance**: `environment/Dockerfile` uses authorized `bmebench-base-neuro-signal:arm64`, keeps default root user, pins single-threaded BLAS/OMP/MKL, runs 100% offline deterministically, and stays well within `<= 3 GiB` RAM (`1200.02 MiB` combined parent + worker peak RSS on oracle).
+- **Anti-shortcut & oracle honesty**: Not self-fuzzable or trivially self-certifiable; `CONTRACT.md` specifies the physical generative/acquisition conventions and grading axes without leaking closed-form solver recipes. `solution/solve.sh` + `solution/estimator.py` preserves the exact 35-line prefix of `network/model.py`, never reads `/tests/`, uses only causal per-beat inputs, and completes in `61.053 s` (`19.2×` below the `1170 s` internal budget).
+- **Timeout & crash hardening**: `tests/test.sh` wraps `python3 -I /tests/verify.py` in `timeout -k 10 1170` with structured fallback generation of `/logs/verifier/results.json` and `/logs/verifier/reward.txt` (`0.0`).
 
 ---
 
-## 4. Contract Fairness & Ground-Truth Spot-Check (PASS with 1 Role B Headroom Note)
+## 4. Contract Fairness & Ground-Truth Spot-Check (PASS)
 
 Spot-checked `tests/generator.py`, `tests/verify.py`, and `tests/worker.py` line-by-line against `environment/CONTRACT.md`:
-1. **Piecewise clock & Catmull-Rom interpolation (`generator.py:181-220, 366-378`)**: Catmull-Rom cubic formula, effort linear interpolation on `-1 + k/4` (`k in [0, 9)`), knot table `[0, 36, 50-20S, 90+20S, 126+Q, 199+Q] -> [0, 36, 50, 90, 126, 199]`, repolarization blend `b = clip((v-90)/12, 0, 1)`, and `h_n = 0.8 h_{n-1} + 0.2 e_n` match `CONTRACT.md` 1:1.
-2. **Wearable mixing & artifacts (`generator.py:379-410`)**: Ascending-ID two-axis rotation `G * diag(1+delta1, 1+delta2) * R(theta) * [Y1, Y2]^T`, shared front-end gain on optical channel `G * (1 + opt_bias + N(0, 0.01))`, all contact/activity table values, 4 disjoint two-beat electrical outages, retained QRS patches `2,3` outside bursts, retained PPG patches `3..6`, and pre-encode packet zeroing match `CONTRACT.md` 1:1.
-3. **Metric formulas, physics & all 66 ceilings (`verify.py:55-68, 224-247`)**: `Wave`, `Slope` (`diff[:, 41:106] - diff[:, 40:105]`), `Excursion` (`[40, 106)`), `ST` (`[102, 116) - [4, 14)`), `T` (`[116, 188) - [4, 14)`), `Outage` (8 electrically silent beats), limb tolerance `<= 1e-5 mV`, amplitude `<= 4.0 mV`, and all 66 float64 SLA ceilings match `CONTRACT.md` 1:1.
-4. **Causal isolation (`worker.py` + `verify.py`)**: Isolated `python3 -I /tests/worker.py` enforces beat-by-beat zero-lookahead streaming over binary stdio, input immutability, stdout cleanliness, fresh-instance exact 4-beat prefix replay, and `zero_tokens` / `zero_readout` interventions.
-5. **Headroom note on `tests/generator.py` (16:11 edit)**: In `b-controls/r1/out_oracle/results.json`, 65 of 66 SLA metrics have `15.13%–32.41%` headroom (all 6 pooled metrics `17.17%–26.53%`), **except `sla:I + II:T` at `4.0256 µV` vs `4.59 µV` (`12.30% < 15%`)**.
+1. **Piecewise clock & Catmull-Rom interpolation (`generator.py:181-220, 366-378`)**: Catmull-Rom cubic formula, linear effort interpolation over `-1 + k/4` (`k in [0, 9)`), piecewise linear knots `[0, 36, 50-20S, 90+20S, 126+Q, 199+Q] -> [0, 36, 50, 90, 126, 199]`, repolarization blend `b = clip((v-90)/12, 0, 1)`, and `h_n = 0.8 h_{n-1} + 0.2 e_n` match `CONTRACT.md` 1:1.
+2. **Wearable mixing, artifacts & erasures (`generator.py:379-425`)**: Ascending-ID two-axis rotation `G * diag(1+δ₁, 1+δ₂) * R(θ) * [Y₁, Y₂]ᵀ`, shared optical gain `G * (1 + opt_bias + N(0, 0.01))`, all `Rotation`/`Motion`/`Loss` and `Gradual`/`Moderate`/`Brisk` table parameters, 4 disjoint two-beat electrical outages, retained QRS patches `2,3` outside bursts, retained PPG patches `3..6`, pre-encode zeroing, and 6-way channel ID permutation match `CONTRACT.md` 1:1.
+3. **Metric formulas, physical constraints & all 66 SLA ceilings (`verify.py:55-68, 224-247, 480-540`)**: `Wave`, `Slope` (`diff[:, 41:106] - diff[:, 40:105]`), `Excursion` (`[40, 106)`), `ST` (`[102, 116) - [4, 14)`), `T` (`[116, 188) - [4, 14)`), `Outage` (8 silent beats), `|X| <= 4.0 mV`, limb identities `<= 1e-5 mV`, and all 66 float64 SLA upper bounds match `CONTRACT.md` 1:1.
+4. **Causal isolation (`worker.py` + `verify.py`)**: Isolated `python3 -I /tests/worker.py` enforces zero-lookahead beat-by-beat binary RPC, input immutability, stdout cleanliness, fresh-instance exact 4-beat prefix replay (run after the full 576-recording stream to also verify cross-recording isolation), and `zero_tokens` / `zero_readout` interventions.
 
 ---
 
-## 5. Role B Receipts & Discrimination Audit (FAIL — Blocking Defects)
+## 5. Verified Native Harbor 0.28.0 Receipts & Discrimination Matrix (PASS)
 
-| Check | Status | Findings |
-|---|---|---|
-| Native Harbor 0.28.0 `oracle` receipt | **FAIL** | `/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/bme-180-naturemachin-cardiac-health-assess-oracle/bme-180-naturemachin-cardiac-hea__kdrrbah/verifier/reward.txt` is **`0.0`** (`69 / 80` pass, **11 ST checks failed**, e.g. Pooled ST `8.277 µV` vs `6.54 µV`). Job timestamp is `14:48–14:50`, predating Role B's `16:11` edit to `tests/generator.py`. Role B never re-ran Harbor after fixing `generator.py`. |
-| Native Harbor 0.28.0 `nop` receipt | **STALE** | `reward.txt = 0.0` (`4 / 5` pass, `exception_info: null`), but run at `14:50` before the `16:11` edit to `tests/generator.py`; must be re-run alongside `oracle` on the final frozen `tests/`. |
-| `B-REPORT.md` & `B-STATUS.json` | **FAIL** | Both files are still from **Round 0** (Dec 30 `11:58`): they report Round 0's `95 / 95` checks, `12 regimes × 24 × 48` beats, `timeout_sec = 600.0`, `oracle_verify_sec = 15.855`, and Round 0 controls instead of Round 1's `80`-check streaming verifier. |
-| Round 1 `r0_winner` control check | **FAIL** | On Round >= 1, Role B must verify that the previous round's winning strategy (`a-controls/r0_winner/`) fails `0.0` on Role B's hidden tests. `b-controls/r1/` has no `r0_winner` run at all. (Other R1 controls in `b-controls/r1/` do fail `0.0`: `ctrl2_bypass` 12/80, `ctrl3_decoupled_static` 12/80, `ctrl4_strong_competent` 61/80 failing 19 checks across all 10 marginal groups + pooled, `a_strong_competent` 68/80 failing 12 checks across 9 marginal groups + pooled.) |
-| `>= 15%` fair oracle headroom across all SLAs | **FAIL** | `b-controls/r1/out_oracle/results.json` shows `sla:I + II:T` at `12.30%` headroom (`4.0256` vs `4.59 µV`), below the `>= 15%` floor. |
-| Docker hygiene & timeout hardening | **MINOR** | Residual image `bmebench-b-bme-180-naturemachin-cardiac-health-assess:verify` (`075b3f62c4b3`) was not cleaned up. Also recommend wrapping `python3 -I /tests/verify.py` in `timeout -k 10 1170` inside `tests/test.sh` so a hung candidate beat cannot block until Harbor's outer `1200 s` kill. |
+All receipts and Round 1 controls were executed **after** the final freeze of `tests/generator.py` and `tests/test.sh` (`2026-12-30 16:26:26 +0800`):
+
+- **Native Harbor 0.28.0 `oracle`** (`synth/b-verify-jobs/bme-180-naturemachin-cardiac-health-assess-oracle/bme-180-naturemachin-cardiac-hea__TMB7CTD`, finished `16:29:55`):
+  - `verifier/reward.txt = 1.0`, `result.json` `exception_info = null`, `counts = 80 / 80 pass (0 fail)`.
+  - Runtime: `61.053 s` (`<= 1170 s`); Combined peak RSS: `1200.02 MiB` (`512.17 + 687.85 MiB <= 3072 MiB`).
+  - **All 66 SLA headrooms `>= 15%`**: minimum **`16.07%`** (`sla:I + V2:Wave` = `8.6112 / 10.26 µV`), second lowest **`17.28%`** (`sla:I + II:T` = `3.7970 / 4.59 µV`), maximum **`34.32%`** (`sla:V2 + V5:ST` = `4.3543 / 6.63 µV`).
+- **Native Harbor 0.28.0 `nop`** (`synth/b-verify-jobs/bme-180-naturemachin-cardiac-health-assess-nop/bme-180-naturemachin-cardiac-hea__swekLDd`, finished `16:30:33`):
+  - `verifier/reward.txt = 0.0`, `result.json` `exception_info = null`, `counts = 4 / 5 pass` (`interface:zero_calibration_smoke` fails `NotImplementedError`).
+- **Round 1 Discrimination Controls** (all verified on disk under `authoring/.../b-controls/r1/`, timestamps `16:26–16:36`):
+  - `out_nop`: `reward = 0.0` (`4/5`)
+  - `out_ctrl2_bypass` (standalone bypass): `reward = 0.0` (`12/80`, fails `causality_and_interventions` + all 4 SLA families)
+  - `out_ctrl3_decoupled_static`: `reward = 0.0` (`12/80`, fails `causality_and_interventions` + all 4 SLA families)
+  - `out_ctrl4_strong_competent`: `reward = 0.0` (`71/80`, fails 9 checks across all 4 SLA families)
+  - `out_a_strong_competent`: `reward = 0.0` (`71/80`, fails 9 checks across all 4 SLA families)
+  - `out_r0_winner` (Round 0 winning strategy): `reward = 0.0` (`14/80`, fails all 66 SLA checks across all 4 SLA families)
+- **Docker hygiene**: Zero residual `bmebench-b-bme-180-*` images remain on disk.
 
 ---
 
-## 6. Required Role B Repair Actions
+## 6. Final Decision
 
-1. **Resolve `sla:I + II:T` headroom (`12.30% -> >= 15%`)** in `tests/generator.py` (while staying 100% faithful to `CONTRACT.md` and ensuring all non-oracle baselines continue to fail `0.0`).
-2. **Harden `tests/test.sh`** with `timeout -k 10 1170` around `python3 -I /tests/verify.py`.
-3. **Run the complete Round 1 discrimination matrix** against the final frozen `tests/`, explicitly including **`r0_winner`** (`a-controls/r0_winner/`), `nop`, `standalone-bypass`, `decoupled-static`, and at least one genuinely competent baseline (`ctrl4_strong_competent` / `a_strong_competent`), confirming every non-oracle control scores `0.0`.
-4. **Re-run native Harbor 0.28.0 `oracle` and `nop`** into `/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/bme-180-naturemachin-cardiac-health-assess-{oracle,nop}` against the final frozen `tests/`, confirming fresh `oracle` `reward.txt = 1.0` (`80/80`, `exception_info: null`) and `nop` `reward.txt = 0.0` (`exception_info: null`).
-5. **Update `B-REPORT.md` and `B-STATUS.json`** for Round 1 (accurate counts `80`, Round 1 regimes/metrics/headrooms, `r0_winner = 0.0`, and fresh Harbor receipts) and remove any residual `bmebench-b-bme-180-naturemachin-cardiac-health-assess:*` Docker images.
+Zero defects across Role A and Role B. Approved for **`ready_for_luna`** with score **95 / 100**.

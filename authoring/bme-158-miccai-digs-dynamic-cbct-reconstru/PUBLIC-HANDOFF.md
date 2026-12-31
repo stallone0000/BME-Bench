@@ -1,4 +1,4 @@
-# Round 2 public handoff
+# Round 3 public handoff
 
 The solver receives `instruction.md`, `task.toml` and the image built from `environment/`. Read `/workspace/CONTRACT.md` for the complete measurement, interface and scoring specification. The single small scan is for schema and integration checks. It has a constant instrument and no clinical acceptance data.
 
@@ -9,7 +9,7 @@ The public boundary contains 56 files. The audit covered paths, text, source, bu
 Paths are relative to the task directory.
 
 ```text
-f1dc14b5adce3f0a2270ba6cb857962d6819c3751e6989870bdb3f994f8b582d  environment/CONTRACT.md
+b7b62a7bb12bf86b0f1632d6cf971444bacc5ce754b61777443b211c7688d209  environment/CONTRACT.md
 40e39851a0ad57827542af34f08c8f727a7e48e25884a9a64b6f3b05ad2af229  environment/Dockerfile
 2d6bfc264bcc9468418a4ecf4e6aae7552a678332456dc1287fbd4bf0630a518  environment/README.md
 2d699b19e0cd82fd28c055c9a31e629e562213a4eb94525c12455b057c3aafbb  environment/cbct4d/__init__.py
@@ -64,5 +64,5 @@ a0de013e8d7dd2536930dbab5c32874e053aa4011b4cbdffb72dbe377488da76  environment/do
 d1467d38e3fa3589c5ca26720f9853cf2184a2932fef853ee38dde081c738a9e  environment/scripts/check_smoke.py
 244c14fdcd540e3b5e654979d23d2da6041df21f3d0a39ccd88f0eab3f123911  environment/smoke_data/smoke_scan.npz
 9e4692b64b755257dee9ae0b8d9e40287e2aede2ae8f7e6ee5d32921fdb11d62  instruction.md
-0faedecfb6ca648ac204e9c51e217d9f472e822a1f5f5a97a8216f6445f69140  task.toml
+645de8bd002414a43ee0bd6d24040827af91fa5f5375bb7b5b30c2fc322480a1  task.toml
 ```

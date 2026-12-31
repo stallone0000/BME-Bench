@@ -15,3 +15,7 @@ The paper evaluates ATLAS, mdCATH, MISATO and docking on PDBBind. This is a synt
 ## Round 1 extensions
 
 The pinned upstream operator now also generates the intermediate with sample_xt directly, flattened to one time per Cα before reshaping. Each chain is treated as rigid under proper rotations. The transient screw excursions, co-occurring translation artifacts, blockwise anisotropic gains, occlusions, speed-stratified displacement loss and transverse gap metric are benchmark extensions. These are simulated perturbed trajectories. The study did not supply measurements of these detector or switch distributions. The contact cutoff and alignment routine are retained. The source commit and license above still apply.
+
+## Round 2 extensions
+
+The anonymized prefix and Kabsch implementation remain unchanged. The hidden generator uses the pinned sample_xt prefix on the noisy encoder and clean endpoint before adding intermediate-only errors. Switching now includes both independent and paired opposite signed screw responses. A rigid fit error can include spin, so it can mimic the complete switched state. Common strain and a separate affine readout misregistration vary on independent block schedules. These acquisition processes, the tetramer kinetics, masking and the fastest-64 displacement score are benchmark simulations. They are not measurements from the upstream paper.

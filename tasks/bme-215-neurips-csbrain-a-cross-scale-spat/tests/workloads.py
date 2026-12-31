@@ -31,23 +31,17 @@ REGION_GROUPS = {
     "ant":    [LABEL_TO_IDX[c] for c in ["Fp1", "Fp2", "F7", "F3", "Fz", "F4", "F8"]],
 }
 
-# Ten hidden clinical/physical regimes (0..9):
-#   Moderate 5: {0, 2, 3, 6, 8} -> W<=0.119, D<=0.760, S<=0.113, B<=0.131, Z<=0.063
-#   Stress   5: {1, 4, 5, 7, 9} -> W<=0.190, D<=0.760, S<=0.113, B<=0.209, Z<=0.063
-#   Global Mean                 -> W<=0.130, D<=0.666, S<=0.0845, B<=0.144, Z<=0.0500
-# Fields: (rid, name, seed, N, K, width, floor_val, sigma, out_rate, out_amp, env_mode, freq_mode, drop_mode)
-REGIME_SPECS: List[Tuple] = [
-    (0, "posterior_alpha_asymmetric",   8200,  6, 12, 0.36, 0.029, 0.050, 0.025, 6.0, "smooth",  "alpha",     "mod_post_front"),
-    (1, "hemispheric_outage_impulses",  8201,  6, 16, 0.33, 0.031, 0.055, 0.045, 9.0, "burst",   "broad",     "hard_hemi"),
-    (2, "short_frontal_mu_burst",       8202,  4, 12, 0.34, 0.029, 0.050, 0.030, 6.5, "burst",   "theta_mu",  "mod_alt_fc"),
-    (3, "mod5_tail_sleep_spindles",     8203,  8, 15, 0.36, 0.028, 0.050, 0.025, 6.5, "spindle", "spindle",   "mod_stagger"),
-    (4, "long_overcomplete_blackout",   8204, 12, 18, 0.36, 0.030, 0.055, 0.040, 8.5, "surge",   "broad",     "hard_multi_reg"),
-    (5, "ultrashort_halfcap_gap",       8205,  3, 10, 0.34, 0.030, 0.045, 0.025, 7.5, "burst",   "beta",      "hard_half_cap"),
-    (6, "ten_sec_multiband_drift",      8206, 10, 16, 0.36, 0.029, 0.050, 0.025, 6.5, "smooth",  "multiband", "mod_drift"),
-    (7, "max_horizon_ictal_surge",      8207, 15, 20, 0.39, 0.030, 0.055, 0.040, 9.0, "ictal",   "broad",     "hard_long"),
-    (8, "beta_gamma_regional_clusters", 8208,  7, 14, 0.34, 0.029, 0.050, 0.025, 7.0, "spindle", "beta",      "mod_clusters"),
-    (9, "bipolar_chain_knockout_noise", 8209,  9, 18, 0.34, 0.032, 0.055, 0.045, 9.5, "surge",   "multiband", "hard_chains"),
+# Individual phantom designs. Replicates share the nominal cap and source
+# calibration but redraw the entire signal and both archive paths.
+REGIME_SPECS = [
+    (0, "posterior_alpha", 29031, 6, 13, .36, .029, .055, .025, 6., "smooth", "alpha", "mod_post_front"),
+    (1, "bilateral_burst", 29032, 6, 16, .33, .031, .052, .045, 9., "burst", "broad", "hard_hemi"),
+    (2, "staggered_spindles", 29033, 8, 15, .36, .028, .050, .030, 7., "spindle", "spindle", "mod_stagger"),
+    (3, "migrating_multiband", 29034, 10, 16, .36, .029, .052, .040, 7., "smooth", "multiband", "mod_drift"),
+    (4, "chain_surge", 29035, 9, 18, .34, .032, .055, .045, 9., "surge", "multiband", "hard_chains"),
 ]
+COHORT = 167827
+REPLICATES = (10, 5, 5, 5, 5)
 
 
 def generate_conformance_probes() -> List[Dict]:
@@ -110,15 +104,10 @@ def _build_dropout_mask(N: int, drop_mode: str) -> torch.Tensor:
         for ch in [LABEL_TO_IDX[c] for c in ["Fp1", "F3", "F7", "Fz", "C3"]]:
             lost[0, ch, 3:6] = True
     elif drop_mode == "hard_hemi":
-        for ch in REGION_GROUPS["L_hemi"][:7]:
+        for ch in REGION_GROUPS["L_hemi"][:6]:
             lost[0, ch, 0:4] = True
-        for ch in REGION_GROUPS["R_hemi"][:7]:
+        for ch in REGION_GROUPS["R_hemi"][:6]:
             lost[0, ch, 2:6] = True
-    elif drop_mode == "mod_alt_fc":
-        for ch in [LABEL_TO_IDX[c] for c in ["Fp1", "F3", "F7", "C3", "T3", "Fz"]]:
-            lost[0, ch, 0:2] = True
-        for ch in [LABEL_TO_IDX[c] for c in ["Fp2", "F4", "F8", "C4", "T4", "Cz"]]:
-            lost[0, ch, 2:4] = True
     elif drop_mode == "mod_stagger":
         for ch in [LABEL_TO_IDX[c] for c in ["C3", "P3", "Pz", "Cz", "O1"]]:
             lost[0, ch, 0:4] = True
@@ -126,18 +115,6 @@ def _build_dropout_mask(N: int, drop_mode: str) -> torch.Tensor:
             lost[0, ch, 3:7] = True
         for ch in [LABEL_TO_IDX[c] for c in ["C4", "P4", "O2", "T6", "T4"]]:
             lost[0, ch, 5:8] = True
-    elif drop_mode == "hard_multi_reg":
-        for ch in [LABEL_TO_IDX[c] for c in ["Fp1", "F7", "F3", "T3", "C3", "Fz"]]:
-            lost[0, ch, 0:5] = True
-        for ch in [LABEL_TO_IDX[c] for c in ["P3", "Pz", "P4", "O1", "O2", "T5", "T6"]]:
-            lost[0, ch, 4:9] = True
-        for ch in [LABEL_TO_IDX[c] for c in ["Fp2", "F8", "F4", "T4", "C4", "T6"]]:
-            lost[0, ch, 7:12] = True
-    elif drop_mode == "hard_half_cap":
-        for ch in [LABEL_TO_IDX[c] for c in ["Fp1", "F7", "T3", "T5", "O1", "F3", "C3", "P3"]]:
-            lost[0, ch, 0:2] = True
-        for ch in [LABEL_TO_IDX[c] for c in ["Fp2", "F8", "T4", "T6", "O2", "F4", "C4", "P4"]]:
-            lost[0, ch, 1:3] = True
     elif drop_mode == "mod_drift":
         groups = [
             ["F7", "T3", "T5", "C3", "P3"],
@@ -150,24 +127,10 @@ def _build_dropout_mask(N: int, drop_mode: str) -> torch.Tensor:
                 lost[0, LABEL_TO_IDX[c], p] = True
             if p % 3 == 1:
                 lost[0, LABEL_TO_IDX["Cz"], p] = True
-    elif drop_mode == "hard_long":
-        for ch in REGION_GROUPS["ant"][:6]:
-            lost[0, ch, 0:6] = True
-        for ch in REGION_GROUPS["post"][:6]:
-            lost[0, ch, 4:10] = True
-        for ch in REGION_GROUPS["L_hemi"][:6]:
-            lost[0, ch, 8:13] = True
-        for ch in REGION_GROUPS["R_hemi"][:6]:
-            lost[0, ch, 11:15] = True
-    elif drop_mode == "mod_clusters":
-        for ch in [LABEL_TO_IDX[c] for c in ["Fp1", "F3", "C3", "Fz", "F7"]]:
-            lost[0, ch, 0:4] = True
-        for ch in [LABEL_TO_IDX[c] for c in ["P4", "O2", "T6", "C4", "Pz"]]:
-            lost[0, ch, 3:7] = True
     elif drop_mode == "hard_chains":
-        for ch in [LABEL_TO_IDX[c] for c in ["Fp1", "F7", "T3", "T5", "O1", "C3", "P3"]]:
+        for ch in [LABEL_TO_IDX[c] for c in ["Fp1", "F7", "T3", "T5", "O1"]]:
             lost[0, ch, 0:5] = True
-        for ch in [LABEL_TO_IDX[c] for c in ["Fp2", "F4", "C4", "P4", "O2", "F8", "T4"]]:
+        for ch in [LABEL_TO_IDX[c] for c in ["Fp2", "F4", "C4", "P4", "O2"]]:
             lost[0, ch, 4:9] = True
     elif drop_mode == "boundary_extreme":
         # Patch 0: 18 lost (only 1 visible); Patch 1: 1 lost (18 visible)
@@ -187,7 +150,7 @@ def _build_dropout_mask(N: int, drop_mode: str) -> torch.Tensor:
     return lost
 
 
-def build_recording(spec: Tuple, fw: ReferenceFirmware) -> Dict:
+def build_recording(spec: Tuple, fw: ReferenceFirmware, replicate=0) -> Dict:
     rid, name, seed, N, K, width, floor_val, sigma, out_rate, out_amp, env_mode, freq_mode, drop_mode = spec
     g = torch.Generator().manual_seed(seed)
     T = 200 * N
@@ -282,7 +245,8 @@ def build_recording(spec: Tuple, fw: ReferenceFirmware) -> Dict:
 
     floor = torch.full((F_bins,), floor_val, dtype=torch.float32)
 
-    for _ in range(40):
+    g.manual_seed(COHORT + 1009 * rid + replicate)
+    for _ in range(100):
         u = torch.randn(K, T, generator=g)
         z = torch.fft.irfft(torch.fft.rfft(u, dim=-1) * spectrum, n=T, dim=-1)
         src = envelope * z
@@ -297,13 +261,30 @@ def build_recording(spec: Tuple, fw: ReferenceFirmware) -> Dict:
 
     complete = x.reshape(1, 19, N, 200).contiguous()
     lost = _build_dropout_mask(N, drop_mode)
+    # The DMA start pointers and per-channel gain registers are lost.
+    # Banks are even and odd channel numbers in acquisition order.
     raw = complete.clone()
+    delay = torch.randint(-2, 3, (2, N), generator=g)
+    log_gain = torch.rand(19, N, generator=g) * .8 - .4
+    for p in range(1, N):
+        # Some registers survive from the previous second.
+        hold = torch.rand(19, generator=g) < .42
+        log_gain[hold, p] = log_gain[hold, p-1]
+        same = torch.rand(2, generator=g) < .35
+        delay[same, p] = delay[same, p-1]
+    for bank in range(2):
+        for p in range(N):
+            raw[:, bank::2, p] = raw[:, bank::2, p].roll(int(delay[bank, p]), -1)
+    raw *= log_gain.exp()[None, :, :, None]
     raw[lost] = 0.0
 
     with torch.no_grad():
         intact_backup = fw.forward(complete)[..., :16].contiguous()
 
-    packet = intact_backup + sigma * torch.randn(intact_backup.shape, generator=g, dtype=torch.float32)
+    # Block quantizer auto-ranging. Each feature has its own pedestal.
+    scale = .7 + .65 * torch.rand(1, 1, N, 1, generator=g)
+    offset = .38 * torch.randn(1, 1, N, 16, generator=g)
+    packet = scale * intact_backup + offset + sigma * torch.randn(intact_backup.shape, generator=g, dtype=torch.float32)
     out_mask = torch.rand(packet.shape, generator=g) < out_rate
     signs_o = torch.where(torch.rand(packet.shape, generator=g) > 0.5, 1.0, -1.0)
     mags_o = out_amp * (0.6 + 0.8 * torch.rand(packet.shape, generator=g))

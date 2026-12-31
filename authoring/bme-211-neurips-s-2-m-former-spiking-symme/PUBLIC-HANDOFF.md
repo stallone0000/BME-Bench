@@ -1,13 +1,13 @@
-# Anonymous handoff
+# Anonymous receiver handoff, round 1
 
-All public files are listed below, relative to the task root. SHA-256 over exact bytes. CPU only. The workspace contains one tiny interface smoke check. Full file and path inspection found zero paper provenance, contributor identities, private host or mirror strings. No links, archives, checkpoints or hidden test data in the environment.
+The table in the contract defines six losses and seven sets of ceilings. The environment contains only a minimal smoke check. Use the frozen circuit for the decoder responses and preserve the receiver driver. All seven public files are listed by SHA-256 relative to the task root.
 
 ```
-fdba98ab4c1954feb90f031b35b190c008dbbec2c87660aa0330891402d897e3  environment/CONTRACT.md
+c729222bf49d6c8d46fa93d7b8aedce79f04995615fd0f1c3f1fabbd003bf7b4  environment/CONTRACT.md
 fd2aa5354b1e34c4417f65797b2f050b78b79a7b9e5ebe78c9837201c3caed20  environment/Dockerfile
 245c8cc6db9f071f229c9d827a6d0dece4fe0d1a6d1bd86997f88a0f214d45a9  environment/circuit.py
-ad27424e204b185ebd92f5b3dfb4a17c5ed1c543a18f6903289fc71d0f2c1632  environment/receive.py
+d2ea4040bd99458d4901b5110fbfae20da4c3e0ffd4cdf0b7a9a5a218eb2d1d0  environment/receive.py
 fc63640b5072fb99434fb6f2eb473e56e9e233c4f61cd47e8027f1729f338826  environment/smoke.py
-d8f18490f5d115df47397a356839ec095cb4cae0e8adda55dc0f7256944b7b94  instruction.md
+ae822606d72620690204e026bf19986f123d70241403aa571b74ef5b2aa583cc  instruction.md
 29d2729a0fa1a8db8989a11df0eb8b7cbd982703cb4e2b4b303532f78e52258a  task.toml
 ```

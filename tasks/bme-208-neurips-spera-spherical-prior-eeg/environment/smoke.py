@@ -22,6 +22,8 @@ def main():
              sigma=np.full((B, M), .15), fault=np.array([.3, .5, .7]),
              y=y, gap=np.array([gap], np.int64), target=np.ones((C, 2), bool),
              cap=xyz[:C].copy(), index=np.array([0]), drive=np.zeros((C, L, 2)),
+             reserve=np.stack([leads, leads]), hint=np.array([0]),
+             mains=np.array([50.]), rails=np.full(M, 4.), coupling=np.zeros((3, C)),
              dynamics=np.array([.9, .8, .5, .5]))
     kernel = PairwiseLegendreBias(EEGModelConfig()).requires_grad_(False)
     kernel.coeff.copy_(torch.tensor(r['coeff']))

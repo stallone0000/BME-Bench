@@ -26,3 +26,7 @@ Local source fingerprints (SHA-256)
 1416d83ae7c733f4569d3375663268e49b320c6c958516f3e5a577de7f9572d9  upstream-repo/model/norm_ms_quantizer.py
 26ee1a48579fe3328af501b192e73192fe4e649057599bc83df6cf56bf612790  upstream-repo/model/standard_1020_chorder.py
 ```
+
+## Round 1 extension
+
+The 90-channel source partitions, 200-sample clock, quantizer prefix, Phi weights, regional reduction and per-node codebook semantics are unchanged. The scorer uses a vectorized index selection for channel expansion. Private one-hot decode and direct conditional squared-loss checks are in `r1/crosscheck.py`. The reference traces, continuous hidden contact couplings, interruptions, impulse contamination, mixture inference, split conditional Brier losses and device acceptance limits are synthetic benchmark extensions. They do not come from the source study or any patient population.

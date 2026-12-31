@@ -1,0 +1,21 @@
+# Private source record
+
+Reidmen Aróstica, David Nolte, Aaron Brown, Amadeus Gebauer, Elias Karabelas, Javiera Jilberto, Matteo Salvador, Michele Bucelli, Roberto Piersanti, Kasra Osouli, Christoph Augustin, Henrik Finsberg, Lei Shi, Marc Hirschvogel, Martin Pfaller, Pasquale Claudio Africa, Matthias Gsell, Alison Marsden, David Nordsletten, Francesco Regazzoni, Gernot Plank, Joakim Sundnes, Luca Dede’, Mathias Peirlinck, Vijay Vedula, Wolfgang Wall and Cristóbal Bertoglio. “A software benchmark for cardiac elastodynamics.” Computer Methods in Applied Mechanics and Engineering 435 (2025), 117485. DOI 10.1016/j.cma.2024.117485.
+[Full text](https://iris.sissa.it/bitstream/20.500.11767/145891/1/2025_cardiac_benchmark.pdf) linked as paper.pdf and paper.txt.
+[Ambit](https://github.com/marchirschvogel/ambit) at 9342988bf46eda750d15b7801605ed500f85a7f9 verified from local HEAD. Section 5 Table 10, reference 59 and Data availability identify this participant solver. It is distinct from the mesh toolkit. Source paths below are relative to src/ambit_fe/solid except where indicated.
+
+|Paper|Implementation and scope|
+|---|---|
+|§2.1 Eq 1 and §4.1 Eq 17|solid_kinematics_constitutive.py:631–680 F,C,Cdot,E,Edot, :232 P. solid_variationalform.py:37–55 deltaW_kin and deltaW_int pair S with strain variation. We prescribe affine gradients and rates and measure work-conjugate stress at quadrature points. No chamber mesh, inertia, spring/dashpot boundary or pressure solve.|
+|§2.2 Eqs 2–4 and Tables 1–2|solid_material.py:17–38,82–137 materiallaw invariants and holzapfelogden_dev, :214 ogden_vol (beta=-2), :237 visco_green, :247 active_fiber. Dispatch in solid_kinematics_constitutive.py:170–199. Also tests/test_solid_mat_uniax_hex_2field.py MAT3 and analytical stress. Retain energy in invariant coordinates, specialize soft switch including its derivative, J=1 at measurement, full 3D derivative before evaluation. kPa.|
+|§2.2 Eqs 5–6, Table 3|solid_material.py activestress_activation.ua and tau_act :364–367,412–427, no growth, weighting or length dependence. Right endpoint activation in prescribed time. §2.3 Eqs 7–8 describe external loading, not an extra tissue stress.|
+|§3.2 Eqs 12–16, Appendix|Local circumferential and meridional frame. Use fs branch of solid_material.py:82–105 with in-plane sheet, transmural normal. Two weighted orientations sample the wall. No Laplace or biventricular fiber construction.|
+|§§3.3–3.5 and 6.1, Tables 3–5|Separated and combined loading, blinded changes to the four passive amplitudes and contractility. Inverse identification and transfer to new loading replace comparison of particle histories (Eq 21). §§4,6.2,7–8 motivate sensitivity to fiber discretization. No patient safety thresholds are asserted.|
+
+The NumPy specialization avoids distributed FE assembly and UFL compilation. This is a new inverse tissue experiment, not a reproduction of the published whole-organ results. Preserve the accompanying MIT notices with the complete distribution, outside the blind workspace.
+
+## Numerical specialization
+
+The active onset and relaxation centers follow Table 3. We use γ = 12 ms instead of 5 ms to sample the smooth transitions at 5 ms intervals, with a per-ply shift. The material amplitudes are in kPa, so the Table 2 numbers in Pa are divided by 1000. The effective passive and active ranges span variations inspired by Table 5 and do not reproduce its three rows exactly. Shear uses tensor components. The pressure law is external to this prescribed-motion test. Initial active stress is zero. The protocol uses a second independent loading rather than the paper's 10 ms RED comparison across teams. The experiment and sensor corruption process are authored here.
+
+The actual source selection for the blind modules is a NumPy translation of the kinematic tensor methods and Green strain rate, the fs branch and smooth compression branch of the stored energy, the fiber dyad, and the unweighted backward Euler activation law. Symbolic gradients become arrays at affine material points. No distributed solver wrappers, I/O infrastructure, growth branches or datasets are copied. MIT text and both copyright notices are retained in the private distribution at tests/NOTICE.

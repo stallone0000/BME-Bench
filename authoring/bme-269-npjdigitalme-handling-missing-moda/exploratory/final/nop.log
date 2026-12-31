@@ -1,0 +1,30 @@
+Traceback (most recent call last):
+  File "/tests/worker.py", line 27, in <module>
+    y = restore(c, l, x)
+        ^^^^^^^^^^^^^^^^
+  File "/workspace/survival.py", line 58, in restore
+    raise NotImplementedError
+NotImplementedError
+Traceback (most recent call last):
+  File "/tests/evaluate.py", line 136, in <module>
+    if not main(379421):
+           ^^^^^^^^^^^^
+  File "/tests/evaluate.py", line 115, in main
+    return suite(seed,net,Submission(proc),tic)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/evaluate.py", line 124, in suite
+    draws.append(assess(net,data,clean,submission.restore,submission))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/evaluate.py", line 79, in assess
+    y = np.stack([method(central[:,m], local[:,m], x[:,m]) for m in range(3)],1)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/evaluate.py", line 54, in restore
+    return self.exchange(b'R',x.size,c,l,x).reshape(x.shape)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: cannot reshape array of size 0 into shape (2560,16)
+
+real	0m4.622s
+user	0m2.696s
+sys	0m0.496s
+reward 0.0
+peak 644530176

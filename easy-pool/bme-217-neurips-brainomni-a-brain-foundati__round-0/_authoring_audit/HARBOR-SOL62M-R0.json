@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-217-neurips-brainomni-a-brain-foundati",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-31T06:16:33+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-217-neurips-brainomn-r0-a1-1798696920/bme-217-neurips-brainomni-a-brai__LqXnpSj",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 50,
+      "verifier_summary": "987315,\n        \"mae_f\": 0.06700748669272265,\n        \"mae_d\": 0.1554545562743513\n      },\n      \"R12_clustered_absent_H\": {\n        \"rms_z\": 0.049733240321979545,\n        \"rms_h\": 0.063893725939811,\n        \"mae_p\": 0.1451766024002579,\n        \"mae_f\": 0.07003402545740305,\n        \"mae_d\": 0.15972974941395654\n      },\n      \"R13_deep_hetero_combined\": {\n        \"rms_z\": 0.06220529884713166,\n        \"rms_h\": 0.055175204127802795,\n        \"mae_p\": 0.15190088359835208,\n        \"mae_f\": 0.0725380475199652,\n        \"mae_d\": 0.16724575111595305\n      }\n    },\n    \"worker_peak_rss_mib\": 577.54\n  }\n}",
+      "command_executions": 36,
+      "reasoning_output_tokens": 5421,
+      "solve_postmortem": "Total completed items: 4 agent messages, 18 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and receiver code, then implement the two methods and verify them with the smoke test.\n[msg 2] The acquisition model supports a joint estimate across the full recording. I’ve implemented the calibrated delay and reference fit, and I’m building the encoder around field, spectrum, and sample-to-sample errors across the array.\n[msg 3] The acquisition model supports a joint estimate across the full recording. I’ve implemented the calibrated delay and reference fit, and I’m building the encoder around field, spectrum, and sample-to-sample errors across the array.\n[msg 4] The smoke test passed. A separate 512-sample synthetic test exercised missing leads, block faults, and a 1,024-byte budget, and confirmed that the receiver could decode the packet stream. I’ll check repeatability and verify that both files changed only inside the edit markers.\n[msg 5] Implemented `BackWardSolution.recover` in [spatial.py](/workspace/spatial.py) and `RVQ.pack` in [codec.py](/workspace/codec.py). Only the two marked method bodies changed.\n\nRecovery uses the calibrated sensor delays and cosine prior, fits the per-type references, and downweights likely contact faults. Packing optimizes reconstruction across the full array while enforcing the optional-byte budget.\n\n`python3 smoke.py` passed. Full-size synthetic ch\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; cat CONTRACT.md; cat spatial.py; cat codec.py'\n  [exit=127] /bin/bash -lc \"cat device.py run.py smoke.py losses.py; python - <<'PY' import scipy,numpy,threadpoolctl print(scipy.__version__);print(threadpoolctl.threadpool_info()) PY\"\n  [exit=0] /bin/bash -lc \"cat Dockerfile; python3 - <<'PY' import scipy,numpy,torch print(scipy.__version__,numpy.__version__,torch.__version__) import importlib.util for name in ['numba','th\n  [exit=0] /bin/bash -lc \"cp spatial.py /tmp/telemetry-spatial-original.py cp codec.py /tmp/telemetry-codec-original.py cat > /tmp/telemetry-recover <<'PY'     def recover(self, p):         \\\n  [exit=0] /bin/bash -lc \"cat > /tmp/telemetry-pack <<'PY'     def pack(self, p, z):         import numpy as np         from scipy.fft import irfft, rfft          lead = p['L']         n_sour\n  [exit=1] /bin/bash -lc \"cat >/tmp/test-telemetry.py <<'PY' import numpy as np from scipy.fft import idct, rfft from spatial import BackWardSolution from codec import RVQ import torch,time,s\n  [exit=1] /bin/bash -lc \"sed -i 's/remaining -= depths\\\\[i\\\\]/remaining -= int(depths[i])/' codec.py PYTHONPATH=/workspace OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 python3 /tmp/test-telemetr\n  [exit=0] /bin/bash -lc \"sed -i 's/np.pad(diff_hessian, ((1, 1), (0, 0)))/np.pad(diff_hessian, ((1, 1), (0, 0), (0, 0)))/' codec.py PYTHONPATH=/workspace OPENBLAS_NUM_THREADS=2 OMP_NUM_THREA\n  [exit=1] /bin/bash -lc \"cp /tmp/test-telemetry.py /tmp/test-telemetry-hard.py sed -i -e 's@)/5@)/3.2@' -e 's@1200@1024@' -e 's@.17@.30@' -e 's@.25@.40@' -e 's@.035,.115@.055,.17@' -e 's@3,1\n  [exit=0] /bin/bash -lc \"sed -i 's/10.305/10,175/' /tmp/test-telemetry-hard.py for seed in 5 6 7; do PYTHONPATH=/workspace OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 python3 /tmp/test-telemetr\n  [exit=0] /bin/bash -lc \"cp codec.py /tmp/telemetry-codec-before-pairs.py python3 - <<'PY' from pathlib import Path p=Path('codec.py') s=p.read_text() s=s.replace('        assigned = depths\\\n  [exit=",
+      "elapsed_sec": 873.25,
+      "job_name": "bme-sol-bme-217-neurips-brainomn-r0-a1-1798696920",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

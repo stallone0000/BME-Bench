@@ -2,14 +2,13 @@
 set -eu
 bash /solution/solve.sh
 cd /workspace
-sed -i '/^def search/,$d' planning.py
+sed -i '/^def optimize/,$d' planning.py
 cat >> planning.py <<'PY'
-
-def optimize(c,m):
-    # Least residual at minimum cardinality, then minimize the
-    # full-volume organ envelopes. No subvolume adaptation.
-    valid = fields(c,m)
-    f = valid[(bits[valid].sum(1)+m[:,valid].mean(0)).argmin()]
-    w = refine(c,f,np.ones((3,12),bool))
-    return int(f),w
+def optimize(c, m):
+    valid = fields(c, m)
+    f = min(valid, key=lambda f: (sizes[f], m[:, f].mean()))
+    delivery = Delivery(c, max(1, sizes[f]))
+    delivery.initial = np.r_[.025 * delivery.bath, np.ones(36)]
+    w, _ = next(delivery.plans(f))
+    return int(f), w
 PY

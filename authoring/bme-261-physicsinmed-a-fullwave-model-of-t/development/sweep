@@ -1,0 +1,9 @@
+#!/bin/bash
+for wt in .4 1.1 2; do
+ for tv in 2 6; do
+ f=var$wt-$tv
+ sed -e "s/wt = 3.8/wt = $wt/;s/5.0\// $tv\//;s/max(.023,.135/max(.013,.18/;s/it >= 3/it >= 6/g;s/it-3/it-6/g;s/2.65,6/3.25,9/;s/range(22)/range(21)/" oracle.py > $f.py
+ ./run $f.py 4 234 > $f.log
+ echo $f; tail -1 $f.log
+ done
+done

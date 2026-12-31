@@ -101,7 +101,7 @@ class ReferenceFirmware:
         est64 = restored.detach().to(torch.float64)
         cln64 = complete.detach().to(torch.float64)
 
-        # W: normalized squared error on lost patches
+        # W: normalized RMS error on lost patches
         est_lost = est64[lost]
         cln_lost = cln64[lost]
         w_val = ((est_lost - cln_lost).pow(2).sum() / cln_lost.pow(2).sum()).item()
@@ -111,12 +111,12 @@ class ReferenceFirmware:
         dt = cln_lost[:, 1:] - cln_lost[:, :-1]
         d_val = math.sqrt(((de - dt).pow(2).sum() / dt.pow(2).sum()).item())
 
-        # S: normalized squared error of unnormalized 200-pt rFFT magnitudes for bins 8..30 inclusive
+        # S: normalized RMS error of unnormalized 200-pt rFFT magnitudes for bins 8..30 inclusive
         se = torch.fft.rfft(est_lost, dim=-1)[:, 8:31].abs()
         st = torch.fft.rfft(cln_lost, dim=-1)[:, 8:31].abs()
         s_val = ((se - st).pow(2).sum() / st.pow(2).sum()).item()
 
-        # B: normalized squared error of longitudinal bipolar differences where either endpoint lost
+        # B: normalized RMS error of longitudinal bipolar differences where either endpoint lost
         num_b = 0.0
         den_b = 0.0
         for u, v in BIPOLAR_EDGES:
@@ -134,4 +134,6 @@ class ReferenceFirmware:
         ref_z = intact_backup.detach().to(torch.float64)
         z_val = math.sqrt(((pred_z - ref_z).pow(2).sum() / ref_z.pow(2).sum()).item())
 
-        return {"W": w_val, "D": d_val, "S": s_val, "B": b_val, "Z": z_val}
+        visible = cln64[~lost]
+        v = ((est64[~lost] - visible).norm() / visible.norm()).item()
+        return dict(W=math.sqrt(w_val), V=v, D=d_val, S=math.sqrt(s_val), B=math.sqrt(b_val), Z=z_val)

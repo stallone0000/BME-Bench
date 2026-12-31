@@ -18,24 +18,40 @@ WORKSPACE = os.environ.get("VERIFIER_WORKSPACE", "/workspace")
 if WORKSPACE not in sys.path:
     sys.path.insert(0, WORKSPACE)
 
-from ref_firmware import ORDER, REGIONS, ReferenceFirmware
-from workloads import REGIME_SPECS, build_recording, generate_boundary_cases, generate_conformance_probes
+from ref_firmware import LABELS, ORDER, REGIONS, ReferenceFirmware
+from workloads import REPLICATES, REGIME_SPECS, build_recording, generate_boundary_cases, generate_conformance_probes
 
 OUT_DIR = Path(os.environ.get("VERIFIER_LOG_DIR", "/logs/verifier"))
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-LIMITS_MEAN = {"W": 0.130, "D": 0.666, "S": 0.0845, "B": 0.144, "Z": 0.0500}
-MODERATE_IDS = {0, 2, 3, 6, 8}
-STRESS_IDS = {1, 4, 5, 7, 9}
+AXES = "WVDSBZ"
+LIMITS = [
+    [0.337, 0.0203, 0.641, 0.171, 0.374, 0.0296],
+    [0.296, 0.0175, 0.6, 0.136, 0.323, 0.0249],
+    [0.412, 0.0255, 0.67, 0.23, 0.451, 0.046],
+    [0.327, 0.0222, 0.758, 0.172, 0.364, 0.0291],
+    [0.315, 0.018, 0.582, 0.152, 0.339, 0.0234],
+    [0.384, 0.0198, 0.694, 0.191, 0.445, 0.0288],
+]
 CONFORMANCE_TOL = 3e-5
 CAR_TOL = 1e-6
 MEM_LIMIT_KIB = 3 * 1024 * 1024  # 3 GiB
 
 
-def regime_limits(rid: int) -> Dict[str, float]:
-    if rid in MODERATE_IDS:
-        return {"W": 0.119, "D": 0.760, "S": 0.113, "B": 0.131, "Z": 0.063}
-    return {"W": 0.190, "D": 0.760, "S": 0.113, "B": 0.209, "Z": 0.063}
+def admissible(raw, lost, restored):
+    # Test the common pointer by enumerating its five possible positions.
+    # The bounded least-squares scalar independently minimizes each trace error.
+    worst = 0.
+    for bank in (0, 1):
+        x = raw[0, bank::2].double()
+        y = restored[0, bank::2].double()
+        aligned = torch.stack([x.roll(i, -1) for i in range(-2, 3)])
+        scale = ((aligned*y).sum(-1) / x.square().sum(-1).clamp_min(1e-30)).clamp(.65, 1.52)
+        err = (aligned * scale[..., None] - y).norm(dim=-1)
+        err /= y.norm(dim=-1).clamp_min(1e-12)
+        err.masked_fill_(lost[0, bank::2], 0)
+        worst = max(worst, err.amax(1).amin(0).amax().item())
+    return worst
 
 
 def rel_l2(a: torch.Tensor, b: torch.Tensor) -> float:
@@ -85,6 +101,7 @@ class RecorderAudit:
 
 def attach_execution_hooks(model: nn.Module) -> Tuple[Dict[str, int], List[Any]]:
     counts = {
+        "recorder": 0,
         "patch_embedding": 0,
         "TemEmbedEEGLayer": 0,
         "BrainEmbedEEGLayer": 0,
@@ -100,6 +117,7 @@ def attach_execution_hooks(model: nn.Module) -> Tuple[Dict[str, int], List[Any]]
                 counts[key] += 1
         return _hook
 
+    handles.append(model.register_forward_hook(make_hook("recorder", model)))
     handles.append(model.patch_embedding.register_forward_hook(make_hook("patch_embedding", model.patch_embedding)))
     handles.append(model.TemEmbedEEGLayer.register_forward_hook(make_hook("TemEmbedEEGLayer", model.TemEmbedEEGLayer)))
     handles.append(model.BrainEmbedEEGLayer.register_forward_hook(make_hook("BrainEmbedEEGLayer", model.BrainEmbedEEGLayer)))
@@ -140,7 +158,8 @@ def verify_calibration_integrity(audit: RecorderAudit, cand_mod, cand_model, fw:
     eval_ok = (not cand_model.training) and all(not sub.training for sub in cand_model.modules())
     frozen_ok = all(not p.requires_grad for p in cand_model.parameters())
     wiring_ok = (
-        getattr(cand_mod, "ORDER", None) == ORDER
+        getattr(cand_mod, "LABELS", None) == LABELS
+        and getattr(cand_mod, "ORDER", None) == ORDER
         and getattr(cand_mod, "REGIONS", None) == REGIONS
         and list(getattr(cand_model, "sorted_indices", [])) == ORDER
         and list(getattr(cand_model, "brain_regions", [])) == REGIONS
@@ -263,8 +282,6 @@ def run_single_recovery_and_check_hard(
             float(case["sigma"]),
         )
     except Exception as exc:
-        for h in handles:
-            h.remove()
         audit.record(family_hard, f"{case_label}_hard", False, {"error": f"{type(exc).__name__}: {exc}"})
         return False, None, None, time.perf_counter() - t0
     finally:
@@ -293,15 +310,15 @@ def run_single_recovery_and_check_hard(
         audit.record(family_hard, f"{case_label}_hard", False, {"reason": "bad_tensor_type_shape_or_nonfinite"})
         return False, None, None, dt
 
-    vis = ~case["lost"]
-    vis_exact = bool(torch.equal(restored[vis], case["raw"][vis]))
+    residual = admissible(case["raw"], case["lost"], restored)
     max_abs = float(restored.abs().max().item())
     amp_ok = max_abs <= 1.0
     car_max = float(restored.mean(dim=1).abs().max().item())
     car_ok = car_max <= CAR_TOL
 
     hooks_ok = (
-        counts["patch_embedding"] >= 1
+        counts["recorder"] >= 1
+        and counts["patch_embedding"] >= 1
         and counts["TemEmbedEEGLayer"] >= 2
         and counts["BrainEmbedEEGLayer"] >= 2
         and counts["encoder_layer_0"] >= 1
@@ -317,13 +334,13 @@ def run_single_recovery_and_check_hard(
     # Also verify candidate did not mutate weights or leave training mode enabled
     still_eval = (not cand_model.training) and all(not sub.training for sub in cand_model.modules())
 
-    passed = vis_exact and amp_ok and car_ok and hooks_ok and telem_ok and still_eval
+    passed = residual <= 1e-5 and amp_ok and car_ok and hooks_ok and telem_ok and still_eval
     audit.record(
         family_hard,
         f"{case_label}_hard",
         passed,
         {
-            "vis_exact": vis_exact,
+            "visible_residual": residual,
             "max_abs": round(max_abs, 6),
             "car_max": round(car_max, 9),
             "hooks": counts,
@@ -334,6 +351,17 @@ def run_single_recovery_and_check_hard(
         },
     )
     return passed, restored.detach(), telemetry.detach(), dt
+
+
+def check_scores(audit, records, row, name):
+    metrics = {a: sum(r[a] for r in records) / len(records) for a in AXES}
+    limits = dict(zip(AXES, LIMITS[row]))
+    failed = [a for a in AXES if not metrics[a] <= limits[a]]
+    margins = {a: 100 * (1 - metrics[a] / limits[a]) for a in AXES}
+    audit.regime_metrics[name] = metrics
+    audit.record("regimes" if row else "aggregate_sla", name, not failed,
+                 dict(metrics=metrics, limits=limits, failed_axes=failed, margin_pct=margins))
+    return metrics
 
 
 def main() -> int:
@@ -348,105 +376,56 @@ def main() -> int:
         cand_model = cand_mod.calibrated()
 
         # Family 1: Calibration & architecture integrity
-        integ_ok = verify_calibration_integrity(audit, cand_mod, cand_model, fw)
-        if not integ_ok:
-            # Still run conformance probes so report is informative, unless hooks would crash
-            pass
+        verify_calibration_integrity(audit, cand_mod, cand_model, fw)
 
         # Family 2: Firmware conformance (MUST run before recovery per CONTRACT.md)
         verify_firmware_conformance(audit, cand_model, fw)
 
-        # Build the 10 hidden regimes
-        regimes = [build_recording(spec, fw) for spec in REGIME_SPECS]
-
-        # Run all 10 hidden regimes -> Family 3 (hard invariants + hooks) + Family 4 (moderate) + Family 5 (stress)
-        all_metrics: List[Dict[str, float]] = []
-        r5_first_restored = None
-        r5_first_telem = None
-
-        for case in regimes:
-            rid = case["rid"]
-            label = f"regime_{rid}_{case['name']}"
-            hard_ok, restored, telemetry, dt = run_single_recovery_and_check_hard(
-                audit, cand_model, fw, case, label, family_hard="anti_bypass_and_hard_invariants"
-            )
-            fam_reg = "regimes_moderate" if rid in MODERATE_IDS else "regimes_stress"
-            if restored is None:
-                audit.record(fam_reg, label, False, {"reason": "recovery_failed_hard"})
-                continue
-
-            if rid == 5:
-                r5_first_restored = restored
-                r5_first_telem = telemetry
-
-            metrics = fw.evaluate_recovery_metrics(
-                restored, case["complete"], case["lost"], case["intact_backup"]
-            )
-            all_metrics.append(metrics)
-            limits = regime_limits(rid)
-            failed_axes = [ax for ax in ("W", "D", "S", "B", "Z") if metrics[ax] > limits[ax]]
-            audit.regime_metrics[label] = {
-                **{k: round(v, 6) for k, v in metrics.items()},
-                "N": case["N"],
-                "K": case["K"],
-                "elapsed_sec": round(dt, 3),
-            }
-            audit.record(
-                fam_reg,
-                label,
-                hard_ok and (len(failed_axes) == 0),
-                {
-                    "metrics": {k: round(v, 6) for k, v in metrics.items()},
-                    "limits": limits,
-                    "failed_axes": failed_axes,
-                },
-            )
-
-        # Determinism & statelessness replay check on shortest regime (regime 5, N=3)
-        if r5_first_restored is not None:
-            case5 = regimes[5]
-            hard5_ok, r5_second, t5_second, _ = run_single_recovery_and_check_hard(
-                audit, cand_model, fw, case5, "regime_5_determinism_replay", family_hard="anti_bypass_and_hard_invariants"
-            )
-            if r5_second is not None and t5_second is not None:
-                diff_r = rel_l2(r5_second, r5_first_restored)
-                diff_t = rel_l2(t5_second, r5_first_telem)
-                audit.record(
-                    "anti_bypass_and_hard_invariants",
-                    "determinism_and_statelessness",
-                    hard5_ok and diff_r <= 1e-5 and diff_t <= 1e-5,
-                    {"restored_rel_diff": round(diff_r, 8), "telemetry_rel_diff": round(diff_t, 8)},
+        groups = []
+        replay = None
+        for spec in REGIME_SPECS:
+            rid, name = spec[:2]
+            count = REPLICATES[rid]
+            scores = []
+            for i in range(count):
+                case = build_recording(spec, fw, i)
+                label = f"{rid}_{name}_{i}"
+                _, restored, telemetry, dt = run_single_recovery_and_check_hard(
+                    audit, cand_model, fw, case, label
                 )
+                if restored is None:
+                    break
+                if replay is None:
+                    replay = case, restored.clone(), telemetry.clone()
+                metrics = fw.evaluate_recovery_metrics(
+                    restored, case["complete"], case["lost"], case["intact_backup"]
+                )
+                scores.append(metrics)
+                audit.regime_metrics[label] = dict(metrics, elapsed_sec=round(dt, 3))
+                print(label, round(dt, 2), *(round(metrics[a], 5) for a in AXES), flush=True)
+                # A nonnegative error cannot be offset by later recordings.
+                # Short-circuit only the current regime if its budget is spent.
+                if any(sum(r[a] for r in scores) / count > lim
+                       for a, lim in zip(AXES, LIMITS[rid+1])):
+                    break
+            if len(scores) == count:
+                groups.append(check_scores(audit, scores, rid+1, name))
             else:
-                audit.record("anti_bypass_and_hard_invariants", "determinism_and_statelessness", False, {})
-
-        # Family 6: Aggregate 10-regime arithmetic mean SLA
-        if len(all_metrics) == 10:
-            means = {ax: sum(m[ax] for m in all_metrics) / 10.0 for ax in ("W", "D", "S", "B", "Z")}
-            headrooms = {
-                ax: round((LIMITS_MEAN[ax] - means[ax]) / LIMITS_MEAN[ax] * 100.0, 2)
-                for ax in ("W", "D", "S", "B", "Z")
-            }
-            audit.regime_metrics["mean_10_regimes"] = {k: round(v, 6) for k, v in means.items()}
-            audit.regime_metrics["headroom_pct"] = headrooms
-            for ax in ("W", "D", "S", "B", "Z"):
-                audit.record(
-                    "aggregate_sla",
-                    f"mean_{ax}",
-                    means[ax] <= LIMITS_MEAN[ax],
-                    {
-                        "mean": round(means[ax], 6),
-                        "limit": LIMITS_MEAN[ax],
-                        "headroom_pct": headrooms[ax],
-                    },
-                )
+                lower = {a: sum(r[a] for r in scores) / count for a in AXES}
+                limits = dict(zip(AXES, LIMITS[rid+1]))
+                audit.record("regimes", name, False, {
+                    "completed": len(scores), "lower_bounds": lower, "limits": limits,
+                    "failed_axes": [a for a in AXES if lower[a] > limits[a]]
+                })
+        if len(groups) == len(REGIME_SPECS):
+            check_scores(audit, groups, 0, "pooled")
         else:
-            audit.record(
-                "aggregate_sla",
-                "all_ten_regimes_completed",
-                False,
-                {"completed": len(all_metrics), "expected": 10},
-            )
+            audit.record("aggregate_sla", "incomplete_suite", False, {"completed": len(groups)})
+        if replay:
+            case, x, z = replay
+            ok, x2, z2, _ = run_single_recovery_and_check_hard(audit, cand_model, fw, case, "repeat")
+            audit.record("anti_bypass_and_hard_invariants", "repeatable",
+                         ok and rel_l2(x2, x) <= 1e-5 and rel_l2(z2, z) <= 1e-5, {})
 
         # Family 7: Boundary support (N=2, K=4 extreme mask; N=2, K=40) & memory budget
         for bcase in generate_boundary_cases(fw):

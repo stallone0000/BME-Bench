@@ -1,0 +1,23 @@
+#!/bin/bash
+set -eu
+a="$(cd "$(dirname "$0")" && pwd)"
+id=$(basename "$a")
+t=$(realpath "$a/../../tasks/$id")
+tag=bmebench-a-$id:dev
+cd "$t"
+if [ "$1" = build ]; then
+  docker build -t "$tag" environment
+  exit
+fi
+eng=$1
+seed=${2:-dev}
+stage=$(mktemp -d "$a"/test.XXXXXX)
+trap 'rm -rf "$stage"' EXIT
+cp tests/* "$stage/"
+if [ "$seed" != dev ]; then sed -i "s/^SEED = .*/SEED = ($seed, $seed + 1)/" "$stage/verify.py"; fi
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=3g --name "sql-bme250-$eng-$seed" -v "$stage:/tests:ro" -v "$a/a-controls:/controls:ro" -v "$t/solution:/solution:ro" "$tag" bash -ec '
+if [ "$1" = oracle ]; then /solution/solve.sh; else bash /controls/"$1".sh; fi
+bash /tests/test.sh
+echo reward $(cat /logs/verifier/reward.txt)
+cat /sys/fs/cgroup/memory.peak
+' _ "$eng" 2>&1 | tee "$a/logs/$eng-$seed.log"

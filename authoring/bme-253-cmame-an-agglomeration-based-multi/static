@@ -1,0 +1,8 @@
+import numpy as np
+from scipy.ndimage import gaussian_filter
+def recover(n,u,frames,**kw):
+    v=np.nan_to_num(frames[0]-u.reshape(n*n,4,-1).mean(1))
+    f=np.isfinite(frames[0]).astype(float)
+    def blur(y):
+        return gaussian_filter(y.reshape(n,n,-1),(.7,.7,0)).reshape(v.shape)
+    return np.clip(1.8*blur(v)/np.maximum(blur(f),.05),0,.8)

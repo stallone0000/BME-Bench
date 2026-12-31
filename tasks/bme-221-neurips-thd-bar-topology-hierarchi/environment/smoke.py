@@ -3,7 +3,7 @@ from model.norm_ms_quantizer import NormMSVectorQuantizer
 from model.standard_1020_chorder import standard_1020
 
 def sample():
-    return dict(names=standard_1020[:3], eeg=np.zeros((3,200)),
+    return dict(aux=np.zeros((3,200)), names=standard_1020[:3], eeg=np.zeros((3,200)),
                 bank=np.stack([fn(2*np.pi*f*np.arange(200)/200) for f in (4,10,20) for fn in (np.cos,np.sin)]), sigma=np.ones((3,6)),
                 field=np.zeros((3,3,6)), switch=np.full((3,3),1/3),
                 book=np.eye(5,6), kernels=np.tile(np.eye(6),(5,1,1)),

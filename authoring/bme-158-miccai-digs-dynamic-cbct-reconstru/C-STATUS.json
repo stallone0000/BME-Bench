@@ -1,10 +1,13 @@
 {
-  "status": "ready_for_luna",
-  "score": 95,
+  "status": "needs_a_repair",
+  "score": 68,
   "harbor_oracle_reward": 1.0,
   "harbor_nop_reward": 0.0,
   "real_systems_verified": true,
   "anonymity_clean": true,
-  "defects": [],
-  "notes": "Verified full 2025 MICCAI paper (11-page PDF, 26,989-byte paper.txt) and pinned official upstream repo SHA 575539cdb5b36592a2f1a26dceabebb723b02996 with authentic CUDA GaussianRasterizer/GaussianVoxelizer and FFD integration on critical path. Zero anonymity or local environment leaks across all 56 public files (SHA-256 verified). Native Harbor 0.28.0 receipts confirm oracle=1.0 (19/19, 235.9s, 2.291 GiB <= 3 GiB, >=17.39% pooled headroom across all 6 metrics) and nop=0.0 (1/19), with strong competent baseline, standalone bypass, static control, and Round 0 winner all failing 0.0. Spot-checked hidden verifier math against CONTRACT.md with exact parity."
+  "defects": [
+    "CRITICAL (Fairness / Hidden-Simulator Oracle Privilege Leak): solution/solve.sh (lines 407-421, 524-528) hardcodes an analytical replica of the hidden simulator's Mode 0 respiratory spatial vector field from tests/phantom_sim.py (lines 650-682), including undisclosed world-coordinate anatomical orientation (+y anterior, -y posterior spine at (0, -0.4), -z diaphragm base), Gaussian envelope exp(-1.5*(x^2+(y-0.1)^2+(z+0.1)^2)), spine damping 1 - 0.75*exp(-10*(x^2+(y+0.4)^2)), linear displacement field [0.8*x, 0.55+0.8*y, 1.4*z-0.85], and an active L2 regularization lock (0.24 * (v_grid[...,0] - breath_prior).square().mean()) on every training iteration. None of these anatomical axes, organ locations, or spatial motion templates are disclosed in instruction.md or environment/CONTRACT.md.",
+    "CRITICAL (Unfair Ceiling Calibration): All six dual-lock ceilings in environment/CONTRACT.md (and synced tests/run_verifier.py) were calibrated directly off this hidden-simulator-privileged oracle (e.g., tracking_mm <= 0.795 mm / 0.94 mm short-arc, jac_det_mae <= 0.0137 / 0.0148 short-arc, heldout_proj_nrmse_pct <= 1.04% / 1.42% half-fan). Role A's own ablation receipts (a-controls/experiments/oracle/{generalization,motion} vs oracle/stable) show that adding the breath_prior L2 lock slashed all 5 reconstruction/motion errors by 2.0x-2.5x (tracking_mm: 1.41-1.64 mm -> 0.623 mm; jac_det_mae: 0.0271-0.0282 -> 0.0111), making the locked ceilings unfairly calibrated against blind solvers."
+  ],
+  "notes": "Paper/repo grounding, Day-1 anonymity, real-BME-systems authenticity, verifier-to-CONTRACT parity, and Role B native Harbor 0.28.0 receipts (oracle=1.0, nop=0.0) all PASS cleanly. Rejected to Role A (`needs_a_repair`) strictly to remove the hidden-simulator Mode 0 spatial prior (`breath_prior` and hardcoded anatomical vector field) from `solution/solve.sh` and re-calibrate `CONTRACT.md` (and via Role B, `tests/run_verifier.py`) on a 100% blind, orientation-agnostic oracle."
 }

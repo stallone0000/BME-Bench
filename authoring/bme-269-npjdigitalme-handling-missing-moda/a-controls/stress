@@ -1,0 +1,9 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+id=$(basename "$(realpath ..)")
+dir=$(mktemp -d)
+trap 'rm -f "$dir"/{cohort.py,evaluate.py,test.sh,worker.py}; rmdir "$dir"' EXIT
+cp "../../../tasks/$id/tests/"{cohort.py,evaluate.py,test.sh,worker.py} "$dir/"
+sed -i "s/main(379421)/main($1)/" "$dir/evaluate.py"
+./run oracle "$dir"

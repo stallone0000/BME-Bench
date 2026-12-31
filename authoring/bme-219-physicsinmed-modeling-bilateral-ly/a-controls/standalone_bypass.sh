@@ -1,13 +1,13 @@
 #!/bin/bash
 set -eu
 cd /workspace
-cp /solution/planning.py planning.py
+bash /solution/solve.sh
 cat > standalone.py <<'PY'
 # Independent vectorized inference plus the full inverse planner.
 from planning import bits, optimize
 import numpy as np
 
-def solve(c):
+def assess(c):
     x = bits.reshape(256,2,4)
     states = []
     for t,cal in zip(c['theta'],c['cal']):
@@ -20,6 +20,17 @@ def solve(c):
         states.append(p/p.sum())
     p = np.array(states)
     miss = p @ ((np.arange(256)[:,None] & ~np.arange(256))!=0)
-    return p.reshape(-1,16,16),miss,*optimize(c,miss)
+    return p.reshape(-1,16,16),miss
 PY
-python3 -B -c 'from standalone import solve; from smoke import example; print(solve(example())[2])'
+sed -i '/^    def assess/,$d' bilateral.py
+cat >> bilateral.py <<'PY'
+    def assess(case):
+        from standalone import assess
+        return assess(case)
+
+    @staticmethod
+    def plan(case, posterior, miss):
+        from planning import optimize
+        return optimize(case, miss)
+PY
+python3 smoke.py

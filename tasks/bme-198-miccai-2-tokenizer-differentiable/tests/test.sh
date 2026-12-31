@@ -17,7 +17,7 @@ export TORCH_NUM_THREADS=2
 export PYTHONDONTWRITEBYTECODE=1
 export TMPDIR="$TMP_WORK"
 
-timeout -k 3 600 python3 /tests/run_verifier.py
+timeout -k 3 580 python3 /tests/run_verifier.py
 rc=$?
 
 if [[ $rc -ne 0 ]] || [[ ! -f /logs/verifier/reward.txt ]] || [[ ! -f /logs/verifier/results.json ]]; then

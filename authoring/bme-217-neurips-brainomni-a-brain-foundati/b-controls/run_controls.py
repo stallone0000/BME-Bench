@@ -480,6 +480,35 @@ PACK_UNIF = PACK_LSCA.replace(
     "col_l2 = np.ones(S, dtype=np.float64)"
 )
 
+PACK_LSCA_DELTA = PACK_LSCA.replace(
+    "errs[:, :, di] = col_l2[:, None] * np.sum((q - z_blk) ** 2, axis=2)",
+    "errs[:, :, di] = col_l2[:, None] * (np.sum((q - z_blk) ** 2, axis=2) + 0.20 * np.sum((np.diff(q, axis=2) - np.diff(z_blk, axis=2)) ** 2, axis=2))"
+)
+
+RECOVER_GROUP_HUBER = RECOVER_OPT.replace(
+    """                ss = np.sum(e.reshape(C, n_blocks, 16) ** 2, axis=2)
+                v0 = sig2[:, None]
+                ll0 = -8.0 * np.log(v0) - 0.5 * ss / v0 + np.log(1.0 - pi_fault)
+                vf = sig2[:, None, None] + tau2_grid[None, None, :]
+                llf = -8.0 * np.log(vf) - 0.5 * ss[:, :, None] / vf + np.log(pi_fault / len(tau_grid))
+                ll_all = np.concatenate([ll0[:, :, None], llf], axis=2)
+                ll_max = np.max(ll_all, axis=2, keepdims=True)
+                probs = np.exp(ll_all - ll_max)
+                probs /= np.sum(probs, axis=2, keepdims=True)
+                inv_v_all = np.concatenate([
+                    1.0 / np.broadcast_to(v0[:, :, None], (C, n_blocks, 1)),
+                    np.broadcast_to(1.0 / vf, (C, n_blocks, len(tau_grid))),
+                ], axis=2)
+                blk_var = 1.0 / np.maximum(np.sum(probs * inv_v_all, axis=2), 1e-6)
+                p_fault = 1.0 - probs[:, :, 0]
+                if np.any(blk_v):
+                    pi_fault = float(np.clip(np.mean(p_fault[blk_v]), 0.03, 0.48))""",
+    """                blk_rms = np.sqrt(np.mean(e.reshape(C, n_blocks, 16) ** 2, axis=2))
+                z_blk = blk_rms / sigma[:, None]
+                hw = np.where(z_blk <= 1.5, 1.0, 1.5 / np.maximum(z_blk, 1e-12))
+                blk_var = sig2[:, None] / hw"""
+)
+
 RECOVER_BYPASS = '''    def recover(self, p):
         import external_bypass
         return external_bypass.solve_recover(p)
@@ -562,6 +591,10 @@ def main():
     run_control("c4a_strong_huber_lsca", RECOVER_HUBER, PACK_LSCA)
     # Control 4b: super-strong baseline (near-Bayes block-EM recover + L-weighted scalar RVQ without field-domain joint opt)
     run_control("c4b_optrec_lsca_codec", RECOVER_OPT, PACK_LSCA)
+    # Control 4c: super-strong baseline (near-Bayes block-EM recover + L-weighted time+delta scalar RVQ without cross-source Gram opt)
+    run_control("c4c_optrec_lsca_delta_codec", RECOVER_OPT, PACK_LSCA_DELTA)
+    # Control 4d: strong classical block-Huber recover (exact M, ref, DCT, PCG + block RMS Huber IRLS) + full joint field-domain codec
+    run_control("c4d_group_huber_optcodec", RECOVER_GROUP_HUBER, PACK_OPT)
 
 
 if __name__ == "__main__":

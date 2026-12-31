@@ -117,6 +117,8 @@ def run_all():
             "series_pack": reader_mod.series_pack.__code__,
             "peak_hold": reader_mod.peak_hold.__code__,
             "rma_fwd": rma_mod.RelativeMultiheadAttention.forward.__code__,
+            "stal_fwd": svr_mod.SpatioTemporalAttentionLayer.forward.__code__,
+            "stss_fwd": svr_mod.SpatioTemporalSignificanceScoring.forward.__code__,
             "dts_fwd": svr_mod.DifferentiableTokenSelection.forward.__code__,
             "dmsp_fwd": svr_mod.DynamicMultiScalePooling.forward.__code__,
             "mhca_fwd": tta_mod.MultiHeadCrossAttention.forward.__code__,
@@ -126,7 +128,36 @@ def run_all():
         rec.record("upstream_integrity", "module_import", False, f"import error: {exc}\n{traceback.format_exc()}")
         return rec, extra_metrics, time.perf_counter() - t_start
 
-    # Cross-check untouched codec.reader.patches against independent ref_patches
+    # Anti-shadowing check: ensure upstream classes were not redefined below extension marker
+    try:
+        shadow_errs = []
+        svr_lines = (WORKSPACE_DIR / "codec" / "svr.py").read_text(encoding="utf-8").splitlines()
+        tta_lines = (WORKSPACE_DIR / "codec" / "tta.py").read_text(encoding="utf-8").splitlines()
+        svr_marker_line = next(i + 1 for i, ln in enumerate(svr_lines) if ln == "# === Extension point ===")
+        tta_marker_line = next(i + 1 for i, ln in enumerate(tta_lines) if ln == "# === Extension point ===")
+        for cls_name, cls_obj, mod_name, max_line in [
+            ("RelativeMultiheadAttention", rma_mod.RelativeMultiheadAttention, "codec.rma", None),
+            ("SpatioTemporalAttentionLayer", svr_mod.SpatioTemporalAttentionLayer, "codec.svr", svr_marker_line),
+            ("SpatioTemporalSignificanceScoring", svr_mod.SpatioTemporalSignificanceScoring, "codec.svr", svr_marker_line),
+            ("DifferentiableTokenSelection", svr_mod.DifferentiableTokenSelection, "codec.svr", svr_marker_line),
+            ("DynamicMultiScalePooling", svr_mod.DynamicMultiScalePooling, "codec.svr", svr_marker_line),
+            ("MultiHeadCrossAttention", tta_mod.MultiHeadCrossAttention, "codec.tta", tta_marker_line),
+        ]:
+            if getattr(cls_obj, "__module__", None) != mod_name:
+                shadow_errs.append(f"{cls_name} __module__={getattr(cls_obj, '__module__', None)} != {mod_name}")
+            fwd_line = cls_obj.forward.__code__.co_firstlineno
+            if max_line is not None and fwd_line >= max_line:
+                shadow_errs.append(f"{cls_name}.forward redefined at line {fwd_line} >= marker line {max_line}")
+        rec.record(
+            "upstream_integrity",
+            "no_class_shadowing",
+            len(shadow_errs) == 0,
+            "; ".join(shadow_errs) if shadow_errs else "all upstream operator classes originate above extension markers",
+        )
+    except Exception as exc:
+        rec.record("upstream_integrity", "no_class_shadowing", False, f"exception: {exc}")
+
+    # Cross-check untouched codec.reader.patches, series_pack, and read against independent references
     try:
         torch.manual_seed(1234)
         hu_chk = torch.randn(6, 16, 16, dtype=torch.float64) * 200.0
@@ -140,6 +171,29 @@ def run_all():
             diff_p <= 1e-12,
             f"max_abs_diff={diff_p:.3e}",
             {"max_abs_diff": diff_p},
+        )
+        x_chk = p_ref.repeat(1, 4, 1, 1)
+        f_chk = torch.randn(24, 4 * 96, dtype=torch.float64)
+        m_chk = torch.randn(42, dtype=torch.float64)
+        g_chk = torch.softmax(torch.randn(4, 3, dtype=torch.float64), dim=-1)
+        q_chk = torch.randn(4, 4, dtype=torch.float64)
+        with torch.no_grad():
+            v_ws, pr_ws = reader_mod.series_pack(x_chk, f_chk, m_chk, g_chk)
+            v_rf, pr_rf, _, _ = ref_series_pack(x_chk, f_chk, m_chk, g_chk)
+            z_ws, y_ws, _ = reader_mod.read(v_ws[:1], q_chk, pr_ws)
+            z_rf, y_rf, _ = ref_response(v_rf[:1], q_chk, pr_rf)
+        diff_sp = max(
+            (v_ws - v_rf).abs().max().item(),
+            (pr_ws - pr_rf).abs().max().item(),
+            (z_ws - z_rf).abs().max().item(),
+            (y_ws - y_rf).abs().max().item(),
+        )
+        rec.record(
+            "upstream_integrity",
+            "reader_pack_read_parity",
+            diff_sp <= 1e-12,
+            f"max_abs_diff={diff_sp:.3e}",
+            {"max_abs_diff": diff_sp},
         )
     except Exception as exc:
         rec.record("upstream_integrity", "reader_patches_parity", False, f"exception: {exc}")
@@ -368,15 +422,16 @@ def run_all():
                 M = dims["M"]
                 for val,shape,label in zip(result,[(M,),(M,8),(M,8,4)],("z","y","j")):
                     errs.extend(check_tensor_contract(val,shape,label))
-                asym, eig = check_psd_matrix_batch(jp_c)
-                if asym > PSD_ASYM_TOL or eig < PSD_EIG_TOL:
-                    errs.append("scored PSD violation")
-                zp_r, yp_r, jp_r = ref_response(emitted[1:2], study["questions"], prior)
-                ok_z, _, _ = check_close_contract(zp_c, zp_r)
-                ok_y, _, _ = check_close_contract(yp_c, yp_r)
-                ok_j, _, _ = check_close_contract(jp_c, jp_r)
-                if not (ok_z and ok_y and ok_j):
-                    errs.append("tta.response disagreed with reference on scored study phase 1")
+                if not errs:
+                    asym, eig = check_psd_matrix_batch(jp_c)
+                    if asym > PSD_ASYM_TOL or eig < PSD_EIG_TOL:
+                        errs.append("scored PSD violation")
+                    zp_r, yp_r, jp_r = ref_response(emitted[1:2], study["questions"], prior)
+                    ok_z, _, _ = check_close_contract(zp_c, zp_r)
+                    ok_y, _, _ = check_close_contract(yp_c, yp_r)
+                    ok_j, _, _ = check_close_contract(jp_c, jp_r)
+                    if not (ok_z and ok_y and ok_j):
+                        errs.append("tta.response disagreed with reference on scored study phase 1")
 
             max_cons = max(cons_errs.values())
             cons_ok = max_cons <= CONSERVATION_TOL
@@ -474,6 +529,8 @@ def run_all():
             "series_pack": reader_mod.series_pack.__code__,
             "peak_hold": reader_mod.peak_hold.__code__,
             "rma_fwd": rma_mod.RelativeMultiheadAttention.forward.__code__,
+            "stal_fwd": svr_mod.SpatioTemporalAttentionLayer.forward.__code__,
+            "stss_fwd": svr_mod.SpatioTemporalSignificanceScoring.forward.__code__,
             "dts_fwd": svr_mod.DifferentiableTokenSelection.forward.__code__,
             "dmsp_fwd": svr_mod.DynamicMultiScalePooling.forward.__code__,
             "mhca_fwd": tta_mod.MultiHeadCrossAttention.forward.__code__,

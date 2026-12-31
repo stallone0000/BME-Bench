@@ -1,0 +1,6 @@
+set -eu
+until grep -q '^peak' runs/nop.log && test -s runs/strong_competent_baseline.log; do sleep 3; done
+for mode in decoupled_or_static standalone_bypass; do
+ mv "runs/$mode.log" calibration/prior/
+ bash dockercheck "$mode" > "runs/$mode.log" 2>&1
+done

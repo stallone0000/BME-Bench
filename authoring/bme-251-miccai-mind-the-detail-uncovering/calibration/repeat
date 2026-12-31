@@ -1,0 +1,19 @@
+#!/bin/bash
+set -eu
+what=$1
+cd "$(dirname "$0")"
+prior="final-${what}1"
+if [[ "$what" == strong ]]; then prior=strong_competent_baseline.log; fi
+while ! grep -q '"reward"' "$prior"; do sleep 4; done
+mv "$prior" "extended-${what}.log"
+if [[ "$what" == strong ]]; then
+ ./run strong_competent_baseline 'bash /tests/test.sh; cat /logs/verifier/reward.txt' > "$prior"
+else
+ while ! grep -q '"reward"' "final-${what}2"; do sleep 3; done
+ if [[ "$what" == fresh ]]; then
+   ./run oracle 'python3 /tests/grade.py 97315816 || true' > "$prior"
+ else
+   ./run oracle 'bash /tests/test.sh; cat /logs/verifier/reward.txt' > "$prior"
+ fi
+fi
+python3 results.py "$prior"

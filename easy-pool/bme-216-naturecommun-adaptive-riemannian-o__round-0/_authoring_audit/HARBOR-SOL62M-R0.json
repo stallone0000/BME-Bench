@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-216-naturecommun-adaptive-riemannian-o",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-31T06:04:05+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-216-naturecommun-ada-r0-a1-1798696382/bme-216-naturecommun-adaptive-ri__ziovEK3",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 68,
+      "verifier_summary": "630415606\n      },\n      \"R11_large_rectangular_block\": {\n        \"A\": 0.010512506624030778,\n        \"B\": 0.02171867599689768,\n        \"C\": 0.013889461482876442,\n        \"D\": 0.02441267385016607,\n        \"E\": 0.0010230634208718383\n      },\n      \"R12_combined_adversarial_stress\": {\n        \"A\": 0.01999331073401212,\n        \"B\": 0.046752088490932535,\n        \"C\": 0.027428524901937416,\n        \"D\": 0.046702957011577236,\n        \"E\": 0.0013994699343208312\n      }\n    },\n    \"elapsed_sec\": 117.42,\n    \"total_candidate_gpu_ms\": 36166.36,\n    \"peak_gpu_mib\": 269.62,\n    \"peak_rss_mib\": 1886.87\n  }\n}",
+      "command_executions": 44,
+      "reasoning_output_tokens": 7659,
+      "solve_postmortem": "Total completed items: 5 agent messages, 22 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and the installed module first, then implement the deformation updates and reverse map and run the smoke check.\n[msg 2] The contract’s main constraints are the per-call motion limit, clamped faces, and volume-ratio checks on both maps. I’ll use smooth deformation modes for the forward updates and refine the reverse map against round trips in both directions.\n[msg 3] The smoke check passed. Controlled synthetic pairs also passed the volume checks in both directions. Some low-texture pairs showed larger registration errors, so I’m checking how interpolation and boundary effects influence the updates.\n[msg 4] The maximum-size check passed the step and volume constraints, and two runs returned bitwise-identical maps. The full verifier suite is unavailable here. The synthetic checks still showed displacement errors above the contract limits on some low-texture pairs.\n[msg 5] Implemented `advance` and `inverse` in [registration.py](/workspace/registration.py), with geometry helpers in [_registration_geometry.py](/workspace/_registration_geometry.py). The solver uses smooth multiscale updates with clamped faces and volume checks, then refines the reverse map against round-trip error in both directions. The protected code and `sensor.py` were preserved.\n\n`python3 smoke.py` passed. A maximum-size check passed the step an\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; cat CONTRACT.md; cat registration.py; cat smoke.py'\n  [exit=0] /bin/bash -lc \"cat sensor.py; cat Dockerfile; ls /dev | head -40; python3 -c 'import torch; print(torch.__version__,torch.cuda.is_available())'\"\n  [exit=128] /bin/bash -lc 'nvidia-smi; python3 smoke.py; git status --short'\n  [exit=0] /bin/bash -lc \"python3 -c 'import importlib.util; print(importlib.util.find_spec(\\\"triton\\\"))'; ls -a /workspace\"\n  [exit=0] /bin/bash -lc \"sha256sum sensor.py sed -n '1,/\"'^    # Editable extension$/p'\"' registration.py | sha256sum cat > _registration_geometry.py <<'PY' \\\"\\\"\\\"Smooth displacement updates\n  [exit=0] /bin/bash -lc \"cat > /tmp/registration_synthetic.py <<'PY' import math, sys, time import torch from torch.nn import functional as F from registration import LiteLNCCLoss from senso\n  [exit=0] /bin/bash -lc \"cp /tmp/registration_synthetic.py /tmp/registration_trace.py sed -i '/u=new/a\\\\                if j % 6 == 5:\\\\n                    cropped = tuple(slice(k//8,-(k//8\n  [exit=0] /bin/bash -lc \"cp _registration_geometry.py /tmp/registration_geometry_baseline.py python3 - <<'PY' from pathlib import Path p=Path(\\\"_registration_geometry.py\\\") s=p.read_text() s\n  [exit=0] /bin/bash -lc \"cp _registration_geometry.py /tmp/registration_geometry_debias.py python3 - <<'PY' from pathlib import Path p=Path(\\\"_registration_geometry.py\\\") s=p.read_text() s=s\n  [exit=0] /bin/bash -lc \"cp /tmp/registration_trace.py /tmp/registration_clean.py sed -i 's/pair += torch.randn_like(pair)\\\\*noise/pair += torch.randn_like(pair)*0.0/;s/m=m \\\\* (0.77 + varia\n  [exit=0] /bin/bash -lc \"cp _registration_geometry.py /tmp/registration_geometry_boundary.py sed -i 's/0.85 \\\\* template/2.15 * template/' _registration_geometry.py PYTHONPATH=/workspace pyt\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path(\\\"_registration_geometry.py\\\") s=p.read_text() needle=\\\"def inverse(field, spacing):\\\" insert=\\\"\\\"\\\"def _interpolat",
+      "elapsed_sec": 663.34,
+      "job_name": "bme-sol-bme-216-naturecommun-ada-r0-a1-1798696382",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

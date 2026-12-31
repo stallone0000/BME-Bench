@@ -1,16 +1,10 @@
 {
-  "status": "needs_b_repair",
-  "score": 58,
-  "harbor_oracle_reward": 0.0,
+  "status": "ready_for_luna",
+  "score": 95,
+  "harbor_oracle_reward": 1.0,
   "harbor_nop_reward": 0.0,
   "real_systems_verified": true,
   "anonymity_clean": true,
-  "defects": [
-    "Stale/failed native Harbor 0.28.0 oracle receipt: synth/b-verify-jobs/bme-180-naturemachin-cardiac-health-assess-oracle has reward.txt=0.0 (69/80 pass, 11 ST checks failed) from 14:48-14:50, predating Role B's 16:11 edit to tests/generator.py; both oracle and nop native Harbor 0.28.0 runs must be re-executed on final frozen tests/.",
-    "Stale Round 0 B-REPORT.md and B-STATUS.json (Dec 30 11:58) were never updated for Round 1 (still report Round 0's 95 checks, 12x24x48 design, and 600s timeout instead of Round 1's 80-check causal streaming verifier).",
-    "Missing Round 1 control verification for previous round's winning strategy (a-controls/r0_winner/): Role B must verify r0_winner scores 0.0 on Role B's Round 1 tests.",
-    "Per-regime oracle headroom below 15% on final tests/generator.py: b-controls/r1/out_oracle/results.json shows sla:I + II:T at 4.0256 uV vs 4.59 uV ceiling (12.30% headroom < 15%).",
-    "Residual Role B Docker image bmebench-b-bme-180-naturemachin-cardiac-health-assess:verify was not cleaned up; also recommend wrapping verify.py with timeout -k 10 1170 in tests/test.sh."
-  ],
-  "notes": "Role A Round 1 task, 2026 NMI / 2025 arXiv paper + upstream-repo a699d8909541a4ac1a629bebd5e13148df70b60b grounding, anonymity, real-BME-systems authenticity, and CONTRACT.md fairness are clean (0 Role A defects). Rejected to Role B because Round 1 Role B verification was left unfinished: native Harbor oracle receipt is 0.0 (stale pre-16:11 run), B-REPORT.md/B-STATUS.json are stale from Round 0, r0_winner was not verified on Round 1 tests, sla:I + II:T headroom is 12.30% (<15%), and a residual B verify Docker image remains."
+  "defects": [],
+  "notes": "Round 1 re-audit passed with 0 defects. All prior Role B repair items verified resolved: balanced frontal VCG dipole loop raises minimum SLA headroom to 16.07% (range 16.07%-34.32% across all 66 SLAs, sla:I + II:T now 17.28%), tests/test.sh enforces timeout -k 10 1170 with structured fallback, fresh native Harbor 0.28.0 receipts post-freeze confirm oracle=1.0 (80/80, 61.053s, 1200.02 MiB, exception_info=null) and nop=0.0 (4/5, exception_info=null), all 6 wrong controls (including r0_winner, ctrl2_bypass, ctrl3_decoupled_static, ctrl4_strong_competent, and a_strong_competent) score 0.0 across >=4 hidden families, B-REPORT.md/B-STATUS.json are synchronized, and residual Role B Docker images are cleaned up."
 }

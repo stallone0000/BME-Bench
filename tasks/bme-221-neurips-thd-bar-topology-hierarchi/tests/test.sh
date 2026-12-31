@@ -20,6 +20,7 @@ export TMPDIR="${TMP_DIR}"
 RESULTS_JSON="${VERIFIER_DIR}/results.json"
 REWARD_TXT="${VERIFIER_DIR}/reward.txt"
 
+rm -f "$RESULTS_JSON" "$REWARD_TXT"
 python3 /tests/evaluate.py \
     --workspace /workspace \
     --out-json "${RESULTS_JSON}" \

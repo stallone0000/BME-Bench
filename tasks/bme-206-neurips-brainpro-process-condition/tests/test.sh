@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-set -u
+set -uo pipefail
+
+mkdir -p /logs/verifier
 
 export OPENBLAS_NUM_THREADS=2
 export OMP_NUM_THREADS=2
@@ -7,38 +9,35 @@ export MKL_NUM_THREADS=2
 export TORCH_NUM_THREADS=2
 export PYTHONDONTWRITEBYTECODE=1
 export CUDA_VISIBLE_DEVICES=""
-export VERIFIER_LOG_DIR="/logs/verifier"
 
-mkdir -p "${VERIFIER_LOG_DIR}"
-
-TMP_WORK="$(mktemp -d)"
+TMPDIR_RUN="$(mktemp -d /tmp/bme206-verify.XXXXXX)"
 cleanup() {
-    rm -rf "${TMP_WORK}"
+    rm -rf "$TMPDIR_RUN"
 }
 trap cleanup EXIT
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export TMPDIR="$TMPDIR_RUN"
 
-set +e
-timeout --signal=TERM --kill-after=10 580 python3 -u "${SCRIPT_DIR}/grade.py"
-RC=$?
-set -e
+timeout --kill-after=10 580 python3 /tests/verifier.py
+rc=$?
 
-if [ "${RC}" -eq 124 ] || [ "${RC}" -eq 137 ] || [ ! -f "${VERIFIER_LOG_DIR}/reward.txt" ] || [ ! -f "${VERIFIER_LOG_DIR}/results.json" ]; then
-    python3 - "${VERIFIER_LOG_DIR}" "${RC}" <<'PY'
+if [ "$rc" -ne 0 ] || [ ! -f /logs/verifier/reward.txt ] || [ ! -f /logs/verifier/results.json ]; then
+    python3 - "$rc" <<'PY'
 import json, sys
 from pathlib import Path
-out = Path(sys.argv[1])
-rc = int(sys.argv[2])
-reason = "verifier wall-clock timeout (580s)" if rc in (124, 137) else f"grader exited unexpectedly (rc={rc})"
-report = {
-    "counts": {"total": 1, "pass": 0, "fail": 1},
-    "reward": 0.0,
-    "families": {"grader_guard": {"total": 1, "pass": 0, "fail": 1, "passed": False}},
-    "cases": [{"family": "grader_guard", "name": "execution_guard", "passed": False, "detail": reason}],
-}
-(out / "results.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-(out / "reward.txt").write_text("0.0\n", encoding="utf-8")
+rc = int(sys.argv[1])
+log_dir = Path("/logs/verifier")
+log_dir.mkdir(parents=True, exist_ok=True)
+if not (log_dir / "results.json").is_file():
+    rep = {
+        "reward": 0.0,
+        "counts": {"total": 1, "pass": 0, "fail": 1},
+        "families": {"F0_verifier_runtime": {"total": 1, "pass": 0, "fail": 1}},
+        "metrics": {},
+        "cases": [{"family": "F0_verifier_runtime", "id": "runner_exit", "status": "fail", "detail": f"verifier exited with code {rc}"}],
+    }
+    (log_dir / "results.json").write_text(json.dumps(rep, indent=2) + "\n", encoding="utf-8")
+(log_dir / "reward.txt").write_text("0.0\n", encoding="utf-8")
 PY
 fi
 

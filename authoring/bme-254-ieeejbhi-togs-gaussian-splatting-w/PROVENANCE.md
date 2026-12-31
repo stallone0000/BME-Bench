@@ -1,0 +1,19 @@
+# Private grounding record
+
+Shuai Zhang, Huangxuan Zhao, Zhenghong Zhou, Guanjun Wu, Chuansheng Zheng, Xinggang Wang and Wenyu Liu, “TOGS: Gaussian Splatting with Temporal Opacity Offset for Real-Time 4D DSA Rendering”, IEEE Journal of Biomedical and Health Informatics (IEEE JBHI), 2025, DOI 10.1109/JBHI.2025.3575613 (journal metadata from seed). The supplied full text is the September 2024 v2 preprint at https://arxiv.org/pdf/2403.19586.pdf . Section and equation numbers refer to that version.
+
+Official https://github.com/hustvl/togs at 7eae4d54bbee5e5a2d85fd70606f1e0fc9c5f0e1 verified by git rev-parse. paper.pdf, paper.txt and upstream-repo are links to the prefetched artifacts. No B or C report on initial inspection.
+
+|Paper|Upstream implementation|Task use|
+|---|---|---|
+|III A (1–2), Fig 4|utils/general_utils.py build_rotation and build_scaling_rotation, scene/gaussian_model.py setup_functions and get_covariance|CPU double array port, split tangent and transverse covariance for uncertain lumen width|
+|III A (3–5)|submodules/diff-gaussian-rasterization/cuda_rasterizer/forward.cu computeCov2D, preprocessCUDA and renderCUDA|Perspective Jacobian, +0.3 pixel variance, conic exponential and front-to-back transmission specialized to unit grayscale. No CUDA tiling, alpha discard or early termination.|
+|IV A–B (6)|scene/gaussian_model.py get_opacity and get_time_opacity, gaussian_renderer/__init__.py render lines 54–108|Activated base and offset arrays, final active linear interpolation generalized to variable length, exact knot values (remove denominator epsilon and dead alternatives).|
+|IV C (7), IV D (8–11)|scene/gaussian_model.py densify_and_prune and random_prune, utils/loss_utils.py table_loss, l1_loss and ssim, train.py 142–186, arguments/30.yaml|Maximum over time governs visibility, adjacent offsets regularized in inverse problem. Fixed support, no random pruning or stochastic Adam. Code uses absolute increments and (1−lambda) on L1, config threshold .02 vs .018 in text.|
+|V A–F, Tables I–VII, VI–VII|processing_data/get_json.py pose_spherical and writedatajson, scene/dataset_readers.py, render.py, metrics.py|One view per time, sparse, normalized clock, device and raw subtraction variability, crossed times at unseen poses. Replace patient images and perceptual weights with measurable phantom truth.|
+
+The paper uses 100k initial points, 30k iterations, 8 subjects with 133 projections of 1024², 10–60 training views, TR5/10, PSNR/SSIM/LPIPS, plus 12 cross-device subjects. The reported 3090 training run and >6 GB clinical workflow would be inappropriate here. The core representation and rasterization admit an offline small-ROI CPU inverse problem with a centerline prior, as motivated by VII on ghosting and overfit. Unknown detector alignment and width calibration, nuisance fields and curve accuracy are benchmark extensions. Vessels remain fixed during a scan. No real patient data, dose claim, diagnosis or clinical validation. Bundled research license from submodules/diff-gaussian-rasterization/LICENSE.md and original third-party notices retained.
+
+## CPU execution details
+
+The NumPy adaptations of utils/general_utils.py, scene/gaussian_model.py and gaussian_renderer/__init__.py preserve the quaternion and covariance calculations and the active base-plus-linear-offset path. These primitives are shared by the fixed verifier and the extensible workspace. In tests/phantom.py the fixed model is instantiated again for scoring, so edits to the submitted renderer cannot redefine the target. The derived CPU projection in gaussian_renderer.project uses the calibrated unclamped Jacobian instead of the original frustum guard. tests/raster.cpp implements (4–5) for equal intensity by accumulating transmission in input order over conservative boxes. The distribution retains the third-party notices and research-only license. The original library contact is not a target-paper author.

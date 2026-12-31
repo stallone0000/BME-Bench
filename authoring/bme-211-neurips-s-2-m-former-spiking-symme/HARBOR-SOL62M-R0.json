@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-211-neurips-s-2-m-former-spiking-symme",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-31T05:53:40+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-211-neurips-s-2-m-fo-r0-a1-1798695874/bme-211-neurips-s-2-m-former-spi__8sdsqff",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 39,
+      "verifier_summary": "sla\",\n      \"name\": \"pooled_sla_C\",\n      \"passed\": true,\n      \"detail\": \"C=0.014550 <= 0.018350 (headroom +20.7%)\"\n    },\n    {\n      \"family\": \"F0_pooled_sla\",\n      \"name\": \"pooled_sla_E\",\n      \"passed\": true,\n      \"detail\": \"E=0.000664 <= 0.000808 (headroom +17.8%)\"\n    },\n    {\n      \"family\": \"F0_pooled_sla\",\n      \"name\": \"pooled_sla_S\",\n      \"passed\": true,\n      \"detail\": \"S=0.030707 <= 0.041000 (headroom +25.1%)\"\n    },\n    {\n      \"family\": \"F0_pooled_sla\",\n      \"name\": \"pooled_sla_U\",\n      \"passed\": true,\n      \"detail\": \"U=0.054043 <= 0.077000 (headroom +29.8%)\"\n    }\n  ]\n}\n",
+      "command_executions": 26,
+      "reasoning_output_tokens": 4602,
+      "solve_postmortem": "Total completed items: 4 agent messages, 13 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the acquisition contract and circuit, then implement the receiver and run the CPU smoke check.\n[msg 2] I’ll use the synchronized bank to initialize the source estimate, then refine packet offsets and contact probabilities. The AR model will connect the estimates across missing samples and provide uncertainty for the eight histories.\n[msg 3] I’ll use the synchronized bank to initialize the source estimate, then refine packet offsets and contact probabilities. The AR model will connect the estimates across missing samples and provide uncertainty for the eight histories.\n[msg 4] The smoke check passed. On synthetic recordings with known source traces, the uncertainty histories improved all three decoder losses compared with using the mean alone. I’ll check contact calibration under faster switching and refine the histories to reduce sampling error in the spectral tap.\n[msg 5] Implemented `restore` and `propagate` in [circuit.py](/workspace/circuit.py). The receiver aligns packets, estimates contact health, and uses the calibrated AR model to reconstruct eight cortical traces. It also generates eight uncertainty histories centered on that reconstruction. The frozen instrument and [receive.py](/workspace/receive.py) were left intact.\n\n`python3 smoke.py` passed. A 4,096-sample synthetic check also passed the output shape\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; cat CONTRACT.md; cat circuit.py'\n  [exit=0] /bin/bash -lc \"cat smoke.py receive.py Dockerfile; python3 -c 'import numpy,scipy; print(numpy.__version__, scipy.__version__); import numba; print(numba.__version__)'\"\n  [exit=0] /bin/bash -lc \"cat > /tmp/placeholder <<'EOF' EOF cat > receiver.py <<'PY' \\\"\\\"\\\"Inference for the calibrated packet, contact, and source models.\\\"\\\"\\\" import numpy as np from numb\n  [exit=0] /bin/bash -lc \"cat >/tmp/test_receiver.py <<'PY' import time,sys import numpy as np import torch from circuit import DualBlock torch.set_num_threads(2) rng=np.random.default_rng(in\n  [exit=0] /bin/bash -lc 'PYTHONPATH=/workspace python3 /tmp/test_receiver.py 4 .08 .57'\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='receiver.py' s=open(p).read() i=s.index('\\\\ndef prior_precision') s=s[:i]+''' @njit def cavity_emission(y, valid, x, cov, indices, lead, noise, p\n  [exit=0] /bin/bash -lc \"sed -i 's/return propagate(mean, state)/return propagate(record, mean, state)/' circuit.py python3 - <<'PY' p='receiver.py' s=open(p).read(); s=s[:s.index('\\\\ndef pr\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='receiver.py' s=open(p).read() s=s.replace('prior, forward, backward):\\\\n    \\\"\\\"\\\"Compare five offsets', 'prior, forward, backward, first_bank, l\n  [exit=0] /bin/bash -lc \"ls -la; python3 - <<'PY' import numpy as np from scipy.linalg import cholesky_banded from receiver import prior_precision,marginal_blocks rng=np.random.default_rng(5\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='receiver.py' s=open(p).read() start=s.index('\\\\ndef prior_precision') s=s[:start]+''' @njit def source_scale(y, valid, x, cov, indices, lead, noi\n  [exit=127] /bin/bash -lc \"ps -eo pid,etime,time,rss,args | rg 'test_receiver|smoke'\"\n  [exit=0] /bin/bash -lc \"ps -eo pid,etime,time,rss,args | grep -E 'test_receiver|smoke'\"\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='receiver.py' s=open(p).read() s=s.replace('def propagate(record, mean, state):\\\\n    c",
+      "elapsed_sec": 546.5,
+      "job_name": "bme-sol-bme-211-neurips-s-2-m-fo-r0-a1-1798695874",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+from scipy.ndimage import gaussian_filter1d
+from scipy.spatial.distance import cdist
+from scipy.linalg import eigh
+
+
+def smooth_inverse(f, rad, sigma, noise):
+    n,_,nz,nt,_ = f.shape
+    x,y = np.indices((n,n))-(n-1)/2
+    dist = np.hypot(x,y)
+    inside = dist < rad
+    use = dist < rad+1.1
+    P = np.column_stack([x[inside],y[inside]])
+    grid = np.eye(n)
+    F = gaussian_filter1d(grid,sigma[0],axis=0,mode='nearest')
+    A = F[np.where(use)[0][:,None],np.where(inside)[0]]*F[
+        np.where(use)[1][:,None],np.where(inside)[1]]
+    G = gaussian_filter1d(np.eye(nz),sigma[2],axis=0,mode='nearest')
+    # Prior covariance approaches zero quadratically at the wall.
+    envelope = 1-(dist[inside]/rad)**2
+    D = cdist(P,P,'sqeuclidean')
+    K = (.82*np.exp(-D/37)+.18*np.exp(-D/10))*np.outer(envelope,envelope)
+    L = np.exp(-np.subtract.outer(np.arange(nz),np.arange(nz))**2/26.)
+    lam,U = eigh(A@K@A.T)
+    mu,W = eigh(G@L@G.T)
+    J = K@A.T@U
+    H = L@G.T@W
+    Y = f[use]
+    shp = Y.shape
+    def zapply(M,V):
+        return (M@V.reshape(len(V),nz,-1)).reshape(V.shape)
+    def xyapply(M,V):
+        return (M@V.reshape(len(V),-1)).reshape(len(M),*shp[1:])
+    def fit(y):
+        c = zapply(W.T,xyapply(U.T,y))
+        power = np.maximum(lam[:,None]*mu[None,:],0)[:,:,None,None]
+        amp = np.sqrt(np.mean(y*y,axis=(0,1),keepdims=True))
+        reg = (noise/(np.maximum(amp,[25,25,45])*2.05))**2
+        return zapply(H,xyapply(J,c/(power+reg)))
+    X = fit(Y)
+    for _ in range(5):
+        pred = zapply(G,xyapply(A,X))
+        delta = Y-pred
+        damp = 1/(1+(delta/(2.65*noise))**4)
+        X = fit(pred+damp*delta)
+    # Suppress weak incoherent cardiac modes without smearing the peak.
+    for d in range(3):
+        M = X[...,d].reshape(-1,nt)
+        a,b,c = np.linalg.svd(M,full_matrices=False)
+        floor = np.median(b[10:])
+        X[...,d] = ((a*np.maximum(b-1.9*floor**2/b,0))@c).reshape(X[...,d].shape)
+    result = np.zeros_like(f)
+    result[inside] = X
+    return result
+
+
+def reconstruct(vel, mag, venc, spacing, dt, radius, sigma):
+    rad = radius/spacing[0]
+    f,noise = fuse(vel,mag,venc,rad)
+    return project(smooth_inverse(f,rad,sigma,noise),spacing,radius)
+
+
+def project(v, spacing, radius):
+    from scipy.sparse import diags,eye,kron,hstack
+    from scipy.sparse.linalg import spsolve
+    n,_,nz,nt,_ = v.shape
+    x,y = np.indices((n,n))-(n-1)/2
+    r = np.hypot(x,y)*spacing[0]
+    inside = np.repeat((r<radius).ravel(),nz)
+    active = np.repeat((r<radius-spacing[0]).ravel(),nz).reshape(-1,nz)
+    active[:,[0,-1]] = False
+    # Central differences with soft constraint to allow truncation error.
+    def derivative(n,d):
+        return diags([-np.ones(n-1),np.ones(n-1)],[-1,1])/(2*d)
+    D = derivative(n,spacing[0])
+    Dz = derivative(nz,spacing[2])
+    T = [kron(D,eye(n*nz)),kron(eye(n),kron(D,eye(nz))),kron(eye(n*n),Dz)]
+    A = hstack([op.tocsr()[active.ravel()][:,inside] for op in T],format='csr')
+    M = v.transpose(4,0,1,2,3).reshape(3,-1,nt)[:,inside].reshape(-1,nt)
+    weight = np.repeat(np.minimum((radius-r[r<radius])/(1.7*spacing[0]),1.)**2,nz)
+    B = A.multiply(np.concatenate([weight,weight,1.6*weight])).T.tocsr()
+    M -= B@spsolve((A@B+.052*eye(A.shape[0])).tocsc(),A@M)
+    v[r<radius] = M.reshape(3,-1,nz,nt).transpose(1,2,3,0)
+    return v

@@ -77,70 +77,153 @@ def cycle(x):
     return np.stack([arm@rot.swapaxes(-1,-2)-arm+dist,arm@rot-arm-dist],axis=1)
 
 
-def state_prob(x,delta,y,sd,valid):
-    # Compare coherent screw states, profiling an optional nuisance
-    # translation per helix so that a readout slip need not imply motion.
+def identify(x,delta,y,sd,visible):
+    """Profile switch boundaries with shared readout bias and centered motion."""
     n = len(y)
-    view = (n,2,4,13,1)
-    var = sd.reshape(view)**2+.045
-    keep = valid.reshape(view)
-    res = (y-records(x)).reshape(n,2,4,13,3)
-    def cost(r):
-        u = (r*r).sum(-1,keepdims=True)/var
-        wt = keep/(1+(u/30)**2)/var
-        shift = (r*wt).sum(3,keepdims=True)/(.05+wt.sum(3,keepdims=True))
-        adjusted = r-shift
-        v = (adjusted**2).sum(-1,keepdims=True)/var
-        return np.minimum((keep*np.minimum(u,21)).sum((3,4)),
-                          (keep*np.minimum(v,21)).sum((3,4))+12)
-    zero = cost(res)
-    odds = np.zeros((n+1,9))
-    for k in range(2):
-        diff = (zero-cost(res-records(delta[:,k]).reshape(res.shape))).clip(-60,60)
-        odds[:-1,1+4*k:5+4*k] += diff[:,0]
-        odds[1:,1+4*k:5+4*k] += diff[:,1]
-    # A persistent single active chain can enter or leave the resting basin.
-    trans = np.eye(9)*.84
-    trans[0,1:] = .02
-    trans[1:,0] = .16
-    emit = np.exp(.36*(odds-odds.max(1,keepdims=True)))
-    post = emit.copy()
-    for p in (post,post[::-1]):
-        alpha = trans[0].copy()
-        for i in range(len(p)):
-            p[i] *= alpha
-            alpha = (alpha*emit[i if p.strides[0]>0 else n-i]) @ trans
-            alpha /= alpha.sum()
-    return (post/post.sum(1,keepdims=True))[:,1:].reshape(n+1,2,4,1,1)
+    shape = (n,2,4,13,1)
+    var = sd.reshape(shape)**2+.035
+    valid = visible.reshape(shape)
+    r = (y-records(x)).reshape(n,2,4,13,3)
+    w = valid/var
+    for _ in range(3):
+        mu = (w*r).sum(3,keepdims=True)/(w.sum(3,keepdims=True)+1e-8)
+        w = valid/var/(1+(((r-mu)**2).sum(-1,keepdims=True)/var/18)**2)
+    # Dwell evidence includes local spin. Bound its influence because a
+    # coherent registration error can also explain a full run of observations.
+    basis = np.eye(4)
+    pair = (basis[:,None]-basis[None])[~np.eye(4,dtype=bool)]
+    states = np.concatenate([np.zeros((1,4)),basis,-basis,pair])
+    cent = np.einsum('isc,ticd->tscd',np.stack([states>0,states<0]).astype(float),delta.mean(3))
+    cent -= cent.mean(2,keepdims=True)
+    margin = np.zeros((n+1,len(states)))
+    for i,sl in enumerate([slice(None,-1),slice(1,None)]):
+        for sign in range(2):
+            h = delta[sl,sign]
+            gain = (w[:,i]*h*(2*r[:,i]-h)).sum((2,3))
+            margin[sl] += np.clip(gain,-20,14) @ ((states if sign==0 else -states)>0).T
+    # Independent point errors yield a variance for the within-record contrast.
+    prec = w.sum(3)
+    wt = 1/(1/(prec[:,0]+1.e-8)+1/(prec[:,1]+1.e-8)+.018)
+    diff = mu[:,1,:,0]-mu[:,0,:,0]
+    def dist(direction):
+        sq = ((diff[:,None]-direction)**2).sum(-1)
+        return np.minimum(sq*wt.transpose(0,2,1),90).sum(-1)
+    stay = dist(cent[1:]-cent[:-1])
+    enter = dist(cent[1:])
+    leave = dist(-cent[:-1])
+    # An active state returns to rest before a new response.
+    cost = np.full_like(margin,1e9)
+    cost[0,0] = 0.
+    back = np.zeros_like(cost,int)
+    idx = np.arange(len(states))
+    for k in range(n):
+        idle = cost[k]+stay[k]
+        begin = cost[k,0]+enter[k]+11
+        end = cost[k]+leave[k]+11
+        end[0] = idle[0]
+        cost[k+1] = np.minimum(idle,begin)+.85-.085*margin[k+1]
+        back[k+1] = np.where(idle<=begin,idx,0)
+        last = end.argmin()
+        back[k+1,0] = last
+        cost[k+1,0] = end[last]
+    state = np.zeros(n+1,int)
+    for k in range(n,0,-1):
+        state[k-1] = back[k,state[k]]
+    return states[state]
 
 
-def calibrate(raw,expected,center,w):
-    # Piecewise least-squares gain in detector axes, shared across
-    # chains and observations. Penalize adding a calibration boundary.
-    n = len(w)
-    x = expected-center
-    a = (w*x*x).sum(1)
-    b = (w*x*(raw-expected)).sum(1)
-    stats = np.vstack([np.zeros(6),np.cumsum(np.c_[a,b],axis=0)])
-    i,j = np.triu_indices(n+1,4)
-    diff = stats[j]-stats[i]
-    cost = np.full((n+1,n+1),np.inf)
-    cost[i,j] = 33-(diff[:,3:]**2/(diff[:,:3]+130)).sum(1)
-    prev = np.zeros(n+1,int)
-    best = np.full(n+1,np.inf)
-    best[0] = 0.
-    for j in range(4,n+1):
-        v = cost[:j,j]+best[:j]
-        prev[j] = v.argmin()
-        best[j] = v[prev[j]]
-    j = n
-    gain = np.zeros_like(a)
-    while j:
-        i = prev[j]
-        block = stats[j]-stats[i]
-        gain[i:j] = block[3:]/(block[:3]+130)
-        j = i
-    return 1+gain[:,None].clip(-.22,.22)
+def response(x,delta,states,y,sd,visible):
+    # Estimate a separate amplitude per activated helix per dwell.
+    n = len(y)
+    shape = (n,2,4,13,1)
+    pred = delta[:,0]*(states>0)[...,None,None]+delta[:,1]*(states<0)[...,None,None]
+    shift = pred.reshape(n+1,52,3)
+    shift = shift - shift.mean(1,keepdims=True)
+    err = y-records(x+shift)
+    var = sd**2+.045
+    wt = visible/var/(1+(((err**2).sum(-1,keepdims=True)/var/14)**2))
+    z = records(shift).reshape(n,2,4,13,3)
+    a = np.zeros_like(states)
+    b = np.zeros_like(states)
+    for side,sl in enumerate((slice(None,-1),slice(1,None))):
+        h = wt.reshape(shape)[:,side]
+        a[sl] += (h*z[:,side]**2).sum((2,3))
+        b[sl] += (h*z[:,side]*err.reshape(z.shape)[:,side]).sum((2,3))
+    for c in range(4):
+        bounds = np.r_[0,1+np.flatnonzero(np.diff(states[:,c])),n+1]
+        for i,j in zip(bounds,bounds[1:]):
+            if states[i,c]:
+                adj = b[i:j,c].sum()/(65+a[i:j,c].sum())
+                pred[i:j,c] *= 1+np.clip(adj,-.21,.21)
+    return pred.reshape(x.shape)
+
+
+def partition(features, penalty):
+    """Segment noisy local affine coefficients with a cost per jump."""
+    n = len(features)
+    sums = np.vstack([np.zeros(features.shape[1]), features.cumsum(0)])
+    i,j = np.triu_indices(n+1,8)
+    score = np.full((n+1,n+1),np.inf)
+    score[j,i] = penalty - ((sums[j]-sums[i])**2).sum(1)/(j-i)
+    total = np.full(n+1,np.inf)
+    total[0] = 0.
+    back = np.zeros(n+1,int)
+    for end in range(8,n+1):
+        cost = total+score[end]
+        back[end] = cost.argmin()
+        total[end] = cost[back[end]]
+    ends = [n]
+    while ends[-1]:
+        ends.append(back[ends[-1]])
+    return np.array(ends[::-1])
+
+
+def pool(x,edges):
+    return np.repeat(np.add.reduceat(x,edges[:-1],axis=0),np.diff(edges),axis=0)
+
+
+def relative(x,y,valid,edges=None,init=None):
+    # Normalize the intercept to the scale of a detector coordinate.
+    X = np.concatenate([x,np.full_like(x[:,:,:1],6)],2)
+    w = valid
+    eye = np.eye(4,3)
+    for i in range(4 if edges is None else 2):
+        if init is not None:
+            r2 = ((y-X@init)**2).sum(-1,keepdims=True)
+            w = valid/(1+(r2/(3.2 if edges is None else 1.9))**2)
+        h = X.transpose(0,2,1)*w.transpose(0,2,1)
+        lhs,rhs = h@X,h@y
+        if edges is not None:
+            lhs,rhs = pool(lhs,edges),pool(rhs,edges)
+        init = np.linalg.solve(lhs+8*np.eye(4),rhs+8*eye)
+    return init
+
+
+def stretch(model,measured,wt,edges=None):
+    m = model.transpose(0,2,1)*wt.transpose(0,2,1)
+    h,y = m@model, m@measured
+    if edges is not None:
+        h,y = pool(h,edges),pool(y,edges)
+    g = np.linalg.solve(h+20*np.eye(3),y+20*np.eye(3))
+    l,q = np.linalg.eigh(.5*(g+g.transpose(0,2,1)))
+    return (q*l.clip(.8,1.2)[:,None])@q.transpose(0,2,1)
+
+
+def initialize(ref,y0,yt,valid):
+    d = (y0*valid).sum(1,keepdims=True)/valid.sum(1,keepdims=True)
+    M = relative(y0-d,yt-d,valid)
+    edges = partition(M.reshape(len(d),-1),.10)
+    M = relative(y0-d,yt-d,valid,edges,M)
+    # Allow missing subunits when locating the optical center.
+    X = np.broadcast_to(ref,y0.shape)
+    w = valid
+    for _ in range(4):
+        R,d = pose(X,y0,w)
+        w = valid/(1+(((y0-X@R-d)**2).sum(-1,keepdims=True)/24)**2)
+    M = relative(y0-d,yt-d,valid,edges,M)
+    single = stretch(X@R,y0-d,w)
+    blocks = partition(single.reshape(len(d),-1),.063)
+    return R,d,edges,M,blocks,stretch(X@R,y0-d,w,blocks)
 
 
 def repair(ref,x):
@@ -210,24 +293,27 @@ def reconstruct(ref,bank,y0,yt,t,sigma,mask):
         return ref@rotation+center
     evaluate = atlas(ref,bank)
     z = np.zeros((n+1,3))
-    raw = np.concatenate([y0,(yt-(1-t)*y0)/t],axis=1)
+
     sd = np.concatenate([np.full_like(y0[:,:,:1],np.sqrt(.5)),
                          np.ones_like(y0[:,:,:1])*sigma*np.sqrt((1-t)/t)],1)
     visible = np.tile(mask,(1,2))[...,None]
-    R,d = pose(np.tile(ref,(n,2,1)),raw,visible/(sd**2+.7))
-    gain = 1.
-    prob = 0.
-    for it in range(17):
-        obs = (raw-d)/gain+d
+    valid = mask[...,None]
+    R,d,edges,M,blocks,H = initialize(ref,y0,yt,valid)
+    states = np.zeros((n+1,4))
+    for it in range(13):
+        first = (y0-d)@np.linalg.inv(H)+d
+        intermediate = (yt-d-6*M[:,3:])@np.linalg.inv(H@M[:,:3])+d
+        obs = np.concatenate([first,(intermediate-(1-t)*first)/t],axis=1)
         x,J = evaluate(z)
-        if it in (2,5,9,14):
-            prob = state_prob(x,cycle(x),(obs-d)@R.transpose(0,2,1),
-                              np.sqrt(sd**2+.6*.52**it),visible)
-        physical = x+(cycle(x)*prob).sum(1).reshape(x.shape)
+        aligned = (obs-d)@R.transpose(0,2,1)
+        cycle_delta = cycle(x)
+        if it in (1,5,10):
+            states = identify(x,cycle_delta,aligned,sd,visible)
+        physical = x+response(x,cycle_delta,states,aligned,sd,visible)
         physical -= physical.mean(1,keepdims=True)
         model = records(physical)
         var = sd**2+.012+.8*.5**it
-        if it in (3,7,12,16):
+        if it in (2,6,11):
             R,d = consensus(model,obs,visible,var,R,d)
         err = obs-model@R-d
         # Estimate coherent offsets from robust within-chain means.
@@ -244,8 +330,16 @@ def reconstruct(ref,bank,y0,yt,t,sigma,mask):
         err = corrected-model@R-d
         wt = visible/(var*(1+((err**2).sum(-1,keepdims=True)/var/18)**2))
         R,d = pose(model,corrected,wt)
-        if it in (1,4,7,10,13,15):
-            gain = calibrate(raw,model@R+d+offset,d,wt)
+        if it in (0,1,3,5,8,11):
+            target = model@R+offset
+            obs_t = (yt-d-6*M[:,3:])@np.linalg.inv(M[:,:3])
+            measured = np.concatenate([y0-d,(obs_t-(1-t)*(y0-d))/t],axis=1)
+            if it in (1,5):
+                local = stretch(target,measured,wt)
+                blocks = partition(local.reshape(n,-1),.051)
+            H = stretch(target,measured,wt,blocks)
+            design = (1-t)*(y0-d)+t*(target[:,52:]@H)
+            M = relative(design,yt-d,valid,edges,M)
         residual = (corrected-d)@R.transpose(0,2,1)-model
         A = np.zeros((n+1,3,3))
         b = np.zeros((n+1,3))

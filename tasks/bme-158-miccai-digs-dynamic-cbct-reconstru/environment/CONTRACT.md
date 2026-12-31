@@ -1,11 +1,11 @@
 # Dynamic 4D Cone-Beam CT Reconstruction — Technical Contract
 
 ## 1. Objective
-Implement a GPU-accelerated, physically consistent **deformation-informed 4D Gaussian splatting** reconstruction system inside `/workspace/cbct4d/` that reconstructs both:
+Implement GPU reconstruction in `/workspace/cbct4d/`. Estimate both of the following quantities from the same scan.
 1. A canonical reference 3D Gaussian attenuation representation $\{\rho_n, \boldsymbol{\mu}_{n,0}, \mathbf{S}_n, \mathbf{R}_n\}_{n=1}^{N_g}$, and
-2. A continuous, differentiable, diffeomorphic 3D+t Free-Form Deformation (FFD) vector field $\mathbf{D}(\mathbf{x}_0, t) = \mathbf{x}_0 + \mathbf{u}(\mathbf{x}_0, t)$ with exact analytical spatial Jacobian $\mathbf{K}(\mathbf{x}_0, t) = \mathbf{I} + \nabla_{\mathbf{x}_0}\mathbf{u}(\mathbf{x}_0, t)$,
+2. A continuous, differentiable, diffeomorphic 3D+t Free-Form Deformation (FFD) vector field $\mathbf{D}(\mathbf{x}_0, t) = \mathbf{x}_0 + \mathbf{u}(\mathbf{x}_0, t)$ with exact analytical spatial Jacobian $\mathbf{K}(\mathbf{x}_0, t) = \mathbf{I} + \nabla_{\mathbf{x}_0}\mathbf{u}(\mathbf{x}_0, t)$.
 
-solely from chronological, phase-unbinned 2D cone-beam detector measurements and instrument telemetry $\{P_k\}_{k=0}^{N_t - 1}$ acquired at known gantry angles $\{\theta_k\}$ and physical timestamps $\{t_k\} \subset [0, 1]$, with no phase sorting, no external respiratory surrogate, and no ground-truth initialization point cloud.
+Use only chronological, phase-unbinned 2D cone-beam detector measurements and instrument telemetry $\{P_k\}_{k=0}^{N_t - 1}$ acquired at known gantry angles $\{\theta_k\}$ and physical timestamps $\{t_k\} \subset [0, 1]$, with no phase sorting, no external respiratory surrogate, and no ground-truth initialization point cloud.
 
 ---
 
@@ -19,7 +19,9 @@ solely from chronological, phase-unbinned 2D cone-beam detector measurements and
   $$\mathbf{x}_{ijk} = \text{offOrigin}_w - \frac{1}{2}\mathbf{s}_{\text{voxel},w} + \left(i + \tfrac{1}{2},\, j + \tfrac{1}{2},\, k + \tfrac{1}{2}\right) \odot \mathbf{d}_{\text{voxel},w}.$$
 - **Camera pose & detector offset convention**: Defined exactly by `angle2pose` (`cbct4d/dataset/dataset_readers.py`), `getWorld2View2`, `getProjectionMatrix` (`cbct4d/utils/graphics_utils.py`), and `Camera` (`cbct4d/dataset/cameras.py`). The actual training offset is `offDetector[:, k] + shift[k]` in mm. The camera internally negates the vertical component for its projection matrix.
 
-### 2.2 Deformation-Informed 4D Gaussian Attenuation Field
+At view $k$ the source is at $\mathrm{DSO}(\cos\theta_k,\sin\theta_k,0)$. Use pixel centers. With corrected offsets $(o_u,o_v)$, the camera ray is proportional to $((u+1/2-W/2)\,du+o_u,(v+1/2-H/2)\,dv-o_v,\mathrm{DSD})$. Rotate the unit ray into world axes with the rotation of `angle2pose`. There is no patient orientation label or prescribed anatomical motion template. Infer the spatial field from the measurements.
+
+### 2.2 Gaussian attenuation under material transport
 Each reference 3D Gaussian $n \in \{1, \dots, N_g\}$ has non-negative density $\rho_n \ge 0$ ($\text{mm}^{-1}$, canonical peak), reference mean $\boldsymbol{\mu}_{n,0} \in \mathbb{R}^3$, positive scale vector $\mathbf{s}_n \in \mathbb{R}_+^3$, and unit rotation quaternion $\mathbf{q}_n = (w, x, y, z)$ ($\|\mathbf{q}_n\|_2 = 1$) yielding $\mathbf{R}_n \in SO(3)$ (`cbct4d.utils.gaussian_utils.build_rotation`) and reference covariance $\boldsymbol{\Sigma}_{n,0} = \mathbf{R}_n \operatorname{diag}(\mathbf{s}_n)^2 \mathbf{R}_n^T$.
 
 At any continuous physical timestamp $t \in [0, 1]$, a unified continuous deformation field $\mathbf{D}(\mathbf{x}_0, t) = \mathbf{x}_0 + \mathbf{u}(\mathbf{x}_0, t)$ with analytical spatial Jacobian $\mathbf{K}(\mathbf{x}_0, t) = \nabla_{\mathbf{x}_0}\mathbf{D}(\mathbf{x}_0, t) = \mathbf{I} + \nabla_{\mathbf{x}_0}\mathbf{u}(\mathbf{x}_0, t)$ (row-major `[P, 3, 3]`, where $K_{ij} = \partial D_i / \partial x_{0,j}$) transforms every Gaussian consistently:
@@ -50,6 +52,8 @@ mono, shift = stream.step(projections, invalid, gauge, monitor, soft, scatter, r
 
 The arguments are the corresponding arrays in §4 indexed at the current exposure (NumPy scalars for scalar entries). The constructor receives only the scan's two mixture weights. Each call returns finite NumPy float32 arrays, a nonnegative `mono[H,W]` estimating the clean line integrals at the **actual** panel samples including invalid pixels, and `shift[2]` estimating additional panel displacement in signed u,v mm, each component within ±16. A fresh instance starts each scan. Only past and present arguments may affect the result. The examiner copies each result before supplying the next frame and runs this replay before writing the scan file. No file reads for measurement data, future access, delayed outputs or retrospective revision in this interface. The final 4D fit may use the whole calibrated scan.
 
+The first call is exposure 0. Current telemetry and readout describe that same exposure. Time gaps introduce no additional state update beyond the specified recurrences. Interleaved scan instances must remain independent. Gauge and gain estimation are inference problems. Ties among candidate estimates are up to the implementation, subject to deterministic replay.
+
 ### 3.1 Differentiable 3D Cubic B-Spline Operator (`cbct4d/ffd.py`)
 Implement `class FFD(torch.nn.Module)` preserving the constructor signature in the starter file:
 ```python
@@ -70,8 +74,10 @@ Exact mathematical specification:
   - When `self.return_jacobian` is `False`, returns `disp` of shape `[P, C]`.
   - Must be fully differentiable with PyTorch autograd with respect to BOTH `ctrl_grid` and `points` on CUDA.
 
+For each axis, exactly equal clamp endpoints use the interior derivative. Only a raw coordinate strictly outside that interval zeros the displacement derivative column. An exact interior knot takes $u=0$ in the cell starting there.
+
 ### 3.2 Model integration in `cbct4d/gaussian/`
-`cbct4d.gaussian.GaussianModel` (together with `cbct4d.gaussian.render` and `cbct4d.gaussian.query`) MUST remain functional and compatible with `cbct4d.ffd.FFD`, supporting physical timestamps $t \in [0, 1]$ and `unified=True, bspline=True` deformation-informed rendering and voxelization. The starter `render_query.py` passes reference peaks to the dynamic backends. Implement §2.2 for `render` at the fine stage with both covariance options and `query` at a physical timestamp. Gradients of the transported opacity must reach both the spatial and temporal grids.
+`cbct4d.gaussian.GaussianModel` (together with `cbct4d.gaussian.render` and `cbct4d.gaussian.query`) MUST remain functional and compatible with `cbct4d.ffd.FFD`, supporting physical timestamps $t \in [0, 1]$ and `unified=True, bspline=True` rendering and voxelization with motion. The starter `render_query.py` passes reference peaks to the dynamic backends. Implement §2.2 for `render` at the fine stage with both covariance options and `query` at a physical timestamp. Gradients of the transported opacity must reach both the spatial and temporal grids.
 
 ### 3.3 Dynamic CBCT Reconstruction CLI & Continuous Deformation API (`cbct4d/reconstruct.py`)
 1. **CLI entry point**:
@@ -125,6 +131,8 @@ Additional telemetry uses float32 except for the mask. All arrays are ordered by
 | `soft`, `scatter` | [N_t] each | Soft spectral fraction $f$ and scatter coefficient $s$ |
 | `mix` | [2] | Lag weights $b_j \ge 0$, $\sum b_j<1$ |
 | `retain` | [N_t,2] | Inter-exposure retention $r_{kj}\in[0,1]$, including resets |
+
+View index $k$ refers to all input arrays at the same exposure, including column $k$ of `offDetector`. The physical clock has endpoints 0 and 1 at the first and last exposures. No interpolation by frame index or cyclic time wrapping applies to evaluation. Angles increase without wrapping. Training and evaluation use the same normalized time axis. In the supplied model a floating timestamp is physical time and an integer index selects a training timestamp.
 
 ### 4.1 Acquisition law
 
@@ -187,7 +195,7 @@ For each scan that passes its live gate, the verifier executes `python3 -m cbct4
 
 ### 5.2 Quantitative BME Metrics (Dual-Lock: Pooled Mean AND Per-Regime Worst Case)
 
-Let $\Omega_{\text{FOV}}$ be the cylindrical in-plane FOV mask ($x^2 + y^2 \le 0.82^2$ in world coords), $\Omega_{\text{mov}} \subset \Omega_{\text{FOV}}$ be the moving anatomical ROI (voxels with reference attenuation $> 0.002\,\text{mm}^{-1}$ and max ground-truth displacement $> 0.035$ world units), and $\mathcal{T}_{\text{eval}}$ be 8 evenly spaced evaluation timestamps across $[0, 1]$:
+Let $\Omega_{\text{FOV}}$ be the cylindrical in-plane FOV mask ($x^2 + y^2 \le 0.82^2$ in world coords), $\Omega_{\text{mov}} \subset \Omega_{\text{FOV}}$ be the moving anatomical ROI (voxels with reference attenuation $> 0.002\,\text{mm}^{-1}$ and max ground-truth displacement $> 0.035$ world units), and $\mathcal{T}_{\text{eval}}$ be 8 timestamps $t=i/7$ for $i=0,\ldots,7$ including both endpoints (use these same eight times for the maximum displacement defining the moving ROI):
 - **`vol_rmse_e3`** ($10^{-3}\,\text{mm}^{-1}$, ↓): Mean over $t \in \mathcal{T}_{\text{eval}}$ of $10^3 \sqrt{\operatorname{mean}_{\Omega_{\text{FOV}}}(\hat{\phi}_t - \phi^{\text{gt}}_t)^2}$.
 - **`moving_dssim`** (↓): Mean over $t \in \mathcal{T}_{\text{eval}}$ of $1 - \operatorname{SSIM}_{\text{3D}}(\hat{\phi}_t, \phi^{\text{gt}}_t; \Omega_{\text{mov}})$ (axial-slice $5\times 5$ local SSIM averaged over $\Omega_{\text{mov}}$ with $L = \max_{\Omega_{\text{mov}}} \phi^{\text{gt}}_t$).
 - **`heldout_proj_nrmse_pct`** (%, ↓): Mean over 6 held-out unseen views/timestamps of $100 \times \sqrt{\operatorname{mean}(\hat{P} - P^{\text{clean}})^2} / \max(P^{\text{clean}})$.
@@ -198,7 +206,7 @@ Let $\Omega_{\text{FOV}}$ be the cylindrical in-plane FOV mask ($x^2 + y^2 \le 0
 
 The moving SSIM window is a unit-sum Gaussian with standard deviation 1.5 pixels, zero padding of two pixels and no masking before local statistics. Use weighted population moments, $C_1=(0.01L)^2$, $C_2=(0.03L)^2$ and
 $$SSIM=\frac{(2m_xm_y+C_1)(2c_{xy}+C_2)}{(m_x^2+m_y^2+C_1)(v_x+v_y+C_2)}.$$
-Here $m,v,c$ denote local means, variances and covariance. Average the map only over the moving ROI. Clean reference volumes use $\phi_0(\mathbf x_0)/\det K(\mathbf x_0,t)$ at inverse-warped voxel centers $\mathbf x_0$. The clean reference ray integrals use trilinear volume sampling with zero exterior. Each uses 160 equally spaced samples including both endpoints at source distances DSO ± (half the volume diagonal + 0.05) in normalized world units, summed with weight equal to the sample spacing in mm. Held-out views use nominal offsets and no detector degradation. The six times are 0.09, 0.24, 0.41, 0.58, 0.75 and 0.91. Let $A$ be the scan arc in radians, $2\pi$ for full scans (last angle excluded) or the last minus first angle for short scans (endpoints included). For linearly interpolated training angle $\theta(t)$ the held-out angle is $\theta_0+((\theta(t)-\theta_0+0.37A)\bmod A)$. The held-out normalization denominator has a floor of 1e-8. For voxelizer support radii the principal scales are square roots of the transported covariance eigenvalues floored at 1e-10. The full transported covariance is passed unchanged.
+Here $m,v,c$ denote local means, variances and covariance. Average the map only over the moving ROI. Clean reference volumes use $\phi_0(\mathbf x_0)/\det K(\mathbf x_0,t)$ at inverse-warped voxel centers $\mathbf x_0$. The clean reference ray integrals use trilinear volume sampling on the voxel-center grid with zero exterior values for every out-of-bounds neighbor (`align_corners=False`). Each uses 160 equally spaced samples including both endpoints at source distances DSO ± (half the volume diagonal + 0.05) in normalized world units, summed with weight equal to the sample spacing in mm. Held-out views use nominal offsets and no detector degradation. The six times are 0.09, 0.24, 0.41, 0.58, 0.75 and 0.91. Let $A$ be the scan arc in radians, $2\pi$ for full scans (last angle excluded) or the last minus first angle for short scans (endpoints included). $\theta(t)$ is interpolated piecewise linearly in physical time through the original training angles, taking the exact sample values at knots. The held-out angle is $\theta_0+((\theta(t)-\theta_0+0.37A)\bmod A)$. The held-out normalization denominator has a floor of 1e-8. For voxelizer support radii the principal scales are square roots of the transported covariance eigenvalues floored at 1e-10. The full transported covariance is passed unchanged.
 
 - **`tracking_mm`** = 0.85 × `dvf_epe_mm` + 0.15 × `tumor_tre_mm`. The two components are reported separately for diagnosis.
 - **`preview_peak5`** measures live line-integral accuracy in nominal camera coordinates. For each view and integer pixel $(v,u)$ excluding four outer rows and columns on each side, sample `mono` bilinearly at $(v+d_v/\mathrm{dv}, u-d_u/\mathrm{du})$ with nearest-edge extension and that view's estimated shift. The reference is the same sampling of clean actual-panel $P$ with true shift. Let $e_k$ be the mean absolute difference over all included pixels of view $k$, including flagged defects. The scan score is $\max_{0\le i\le N_t-5}\frac15\sum_{k=i}^{i+4}e_k$ over all contiguous five-view windows, without wrapping. A scan exceeding the live ceiling fails immediately and is withheld from the offline worker. The other live scans are still assessed. Here $\mathrm{du},\mathrm{dv}$ are the detector pitches in mm.
@@ -209,22 +217,35 @@ All six errors must satisfy both columns. Pooling uses the unweighted arithmetic
 
 | Error | Maximum mean | Maximum on each scan |
 |---|---:|---:|
-| `vol_rmse_e3` | 0.695 | 0.905 |
-| `moving_dssim` | 0.072 | 0.095 |
-| `heldout_proj_nrmse_pct` | 1.04 | 1.89 |
-| `tracking_mm` | 0.795 | 1.41 |
-| `preview_peak5` | 0.013 | 0.02 |
-| `jac_det_mae` | 0.0137 | 0.028 |
+| `vol_rmse_e3` | 0.89 | 1.047 |
+| `moving_dssim` | 0.088 | 0.106 |
+| `heldout_proj_nrmse_pct` | 1.63 | 2.27 |
+| `tracking_mm` | 1.21 | 1.78 |
+| `preview_peak5` | 0.00957 | 0.01035 |
+| `jac_det_mae` | 0.0224 | 0.0308 |
 
-For a displaced half-fan scan the individual ceilings are **1.42%** for `heldout_proj_nrmse_pct`, **1.48 mm** for `tracking_mm` and **0.029** for `jac_det_mae`. Here half-fan means `max(abs(offDetector[0])) > 0.20 * nDetector[0] * dDetector[0]` in the nominal geometry. A displaced panel can include extensive low-attenuation background in the whole-image error. Truncation also reduces the number of observations of peripheral anatomy.
+Use the individual limits below for the specified protocols. The pooled limits always apply to all twelve scans together. The half-fan condition uses nominal offsets and the short-arc condition uses unwrapped angles. Apply the half-fan limits first, then short-arc limits, then high-lag limits. Each override changes only the listed metric. All unlisted limits stay as above.
 
-A short arc has `angles[-1] - angles[0] <= 1.5 * pi` in radians. For these scans, the individual ceilings are **0.94 mm** for `tracking_mm`, **0.0148** for `jac_det_mae` and **0.015** for `preview_peak5`. Limited angular coverage can hide motion and compression errors from projection checks. Each group of five consecutive exposures also covers a larger fraction of the available views in sparse short scans. The tighter tracking, local volume-change and live calibration requirements apply jointly to these acquisitions. If both descriptions apply, use short-arc limits for tracking and determinant error. All remaining limits, including the pooled limits, apply unchanged across protocols.
+| Protocol | Metric | Maximum on each scan |
+|---|---|---:|
+| Half-fan | `vol_rmse_e3` | 1.3 |
+| Half-fan | `moving_dssim` | 0.141 |
+| Half-fan | `heldout_proj_nrmse_pct` | 2.56 |
+| Half-fan | `tracking_mm` | 2.03 |
+| Half-fan | `preview_peak5` | 0.009 |
+| Half-fan | `jac_det_mae` | 0.048 |
+| Short arc | `tracking_mm` | 1.3 |
+| Short arc | `jac_det_mae` | 0.0216 |
+| Short arc | `preview_peak5` | 0.01165 |
+| High lag | `preview_peak5` | 0.01535 |
+
+Half-fan means `max(abs(offDetector[0])) > 0.20 * nDetector[0] * dDetector[0]`. Short arc means `angles[-1] - angles[0] <= 1.5 * pi` radians. High lag means the sum of the two stored `mix` weights in float64 is at least 0.25. Higher lag reduces the contribution of the current exposure and amplifies noise in live estimates. The geometry limits account for truncation, angular coverage and the fraction of a scan covered by the five-exposure window.
 
 For each metric, pooled margin is 100 times one minus the ratio of the unweighted mean error to the pooled ceiling. Worst-case margin is 100 times one minus the maximum of each scan error divided by its applicable ceiling.
 
 ### 5.3 Execution, resources and repeatability
 
-The verifier runs the module as `__main__` with CLI arguments in a separate reusable Python worker. It uses seed 0 and new output directories. Close files and return normally after each scan. Do not terminate the interpreter. Each CLI call has 180 seconds and the complete verifier has 1,800 seconds. The environment provides two CPUs, one GPU and 4096 MiB container memory.
+The verifier runs the module as `__main__` with CLI arguments in a separate reusable Python worker. It uses seed 0 and new output directories. Close files and return normally after each scan. Do not terminate the interpreter. Each CLI call has 180 seconds and the complete verifier has 1,200 seconds. The environment provides two CPUs, one GPU and 4096 MiB container memory.
 
 The measured resource limit is peak CLI worker RSS plus the larger of the worker and evaluator peak PyTorch CUDA allocated bytes, at most 3 GiB. Each CUDA peak must be at most 2 GiB. RSS is Linux process high-water memory. CUDA peaks use `torch.cuda.max_memory_allocated`. The evaluator includes the public hooks and independent rendering. This accounting estimate differs from simultaneous system residency.
 

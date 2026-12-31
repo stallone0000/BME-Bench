@@ -1,0 +1,5 @@
+A thoracic CT atlas service brings different patients into a common frame for voxelwise comparisons. Its frozen recurrent model leaves residual misalignment after a change in scan resolution and acquisition conditions. In particular, a mass in one lung has no counterpart in the other patient. Deforming healthy anatomy to match these masses can corrupt the comparison even when the lung outlines look convincing.
+
+Implement the residual registration stage in `Registration.refine` in `/workspace/networks.py`. The service needs accurate alignment of lung and tubular anatomy, including close to lesions, with smooth deformation in healthy tissue. Preserve both native lesion regions and prevent folding throughout the volume.
+
+Read `/workspace/CONTRACT.md` for coordinates, the integration interface and acceptance criteria. The frozen code and parameters are available locally. Use only the supplied observations at inference time. Run `python3 smoke.py` in `/workspace` for an interface check. There is no training set or network access. The test data are simulated and the result is for benchmarking only.

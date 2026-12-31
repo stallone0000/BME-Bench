@@ -1,82 +1,80 @@
-# Role C Independent Engineering, Real-Systems & Anonymity Audit — `bme-182-neurips-from-heartbeat-to-cardioch` (Round 1)
+# Role C Independent Engineering, Real-Systems & Anonymity Audit Report (Round 2)
 
-**Verdict**: `ready_for_luna` | **Score**: `97 / 100` | **Defects**: `0`
-
----
-
-## 1. Strict Full-Text 2025–2026 Paper & Official Upstream Repo Verification
-- **Publication Year & Full Text**:
-  - `seed_spec.json` confirms `pub_year = 2026` (NeurIPS 2026, *"From Heartbeat to Cardiochoreography: A Mechanics Foundation Model for Individualized 4D Cardiac Motion Generation Conditioned on Electrophysiology"*).
-  - `authoring/.../paper.pdf`: valid PDF 1.5 document on disk (`2,531,309` bytes, 25 pages).
-  - `authoring/.../paper.txt`: `87,315` characters on disk (`>= 14,000` chars requirement satisfied).
-- **Provenance Mapping (`PROVENANCE.md`)**:
-  - Maps concrete manuscript sections/equations/figures/tables (§1 Fig. 1, §3 Eqs. 1–11, §3.1 Eqs. 4–9, §4 Tables 1–3, Figs. 2–6, Appendices A.1–A.7) to exact upstream repo files and symbols (`src/model/ecg_mesh_model.py:DelayWaveECGEncoderV4`, `generate_4d_heart.py`, `eval_vertex_multiscale.py`, `eval_facearea_multiscale.py`, `src/pipeline_ecg.py`, etc.), clearly delineates the Round 1 extensions (fixture lever, viscoelastic carrier retention, wrapped phase-encoded displacement tags, beat-increment error, all-pairs delay metric), and privately retains the MIT copyright notice.
-- **Official Upstream Repo & Critical-Path Execution**:
-  - `authoring/.../upstream-repo/` exists with exact `git rev-parse HEAD` = `0a9da5232b6902dccf2fcf3db0a50019fe4c8745`, matching `seed_spec.json` `head_sha`.
-  - Executed `authoring/.../prove.py` independently: confirmed AST-identical `_delay_descriptor_wave_spec` and `_fourier_features` between `upstream-repo/src/model/ecg_mesh_model.py:DelayWaveECGEncoderV4` and `tasks/.../environment/ecg_mesh_model.py:Encoder`.
-  - Critical-path integration confirmed: `Encoder.condition` drives both forward rendering (`phantom.render`) and inverse tracking refresh (`solution/inverse.inc`), verified by `workspace_integrity` (`encoder_prefix_preserved`, `encoder_condition_unmodified`) and `ctrl2_standalone_bypass == 0.0` (`20/64` checks, failing `workspace_integrity` and all 6 regimes + pooled SLA).
+- **Task ID**: `bme-182-neurips-from-heartbeat-to-cardioch` (Theme: `T06_CPS`, Stack: `physics-robotics`)
+- **Platform**: DGX Spark (`linux/arm64`, Docker + Harbor 0.28.0)
+- **Verdict**: `ready_for_luna`
+- **Audit Score**: **98 / 100** (0 defects)
 
 ---
 
-## 2. Day-1 Anonymity & Zero Provenance Leak Audit
-- **Agent-Visible & Task-Tree Scans (`tasks/bme-182-neurips-from-heartbeat-to-cardioch/`)**:
-  - Full recursive regex scan confirmed **0 matches** for paper title, authors (`ziquan`, `tingting`, `guorong`), venue (`neurips`), DOI, arXiv/bioRxiv IDs, GitHub/GitLab URLs, upstream repo/backbone names (`time2track`, `chrisa142857`, `cardiochoreography`, `physiowave`, `ukbiobank`, `ukb`), local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal groups (`labdata`), `/data/shared`, or domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`).
-  - Zero symlinks and zero hidden dotfiles in `tasks/bme-182-neurips-from-heartbeat-to-cardioch/`.
-  - All 8 public file SHA-256 digests independently re-hashed and matched `PUBLIC-HANDOFF.md` byte-for-byte.
-- **`task.toml` Metadata**:
-  - Confirmed `author_name = "BME-Bench"`, `difficulty = "hard"`, `category = "T06_CPS"`, `gpus = 0`, `cpus = 2`, `memory_mb = 4096`, `verifier.timeout_sec = 600.0`, and **no `[verifier.environment]`**.
+## 1. Strict 2025–2026 Full-Text Paper & Official Repo Verification
+
+- **Seed & Manuscript**: [`seed_spec.json`](file:///data/shared/benchmarks/bme-bench/authoring/bme-182-neurips-from-heartbeat-to-cardioch/seed_spec.json) confirms `pub_year = 2026` (NeurIPS 2026). Both [`paper.pdf`](file:///data/shared/benchmarks/bme-bench/authoring/bme-182-neurips-from-heartbeat-to-cardioch/paper.pdf) (valid 25-page LaTeX/pdfTeX PDF) and [`paper.txt`](file:///data/shared/benchmarks/bme-bench/authoring/bme-182-neurips-from-heartbeat-to-cardioch/paper.txt) (**88,218 bytes**, well above the 14,000-char minimum) exist on disk.
+- **Provenance Mapping**: [`PROVENANCE.md`](file:///data/shared/benchmarks/bme-bench/authoring/bme-182-neurips-from-heartbeat-to-cardioch/PROVENANCE.md) maps manuscript sections, equations, figures, and tables (§1 Fig. 1, §3 Eqs. 1–11, §4 Tables 1–3, §5 & A.1–A.7) to 13 concrete upstream repo files (all 13 verified present on disk), includes the upstream MIT license notice, and explicitly documents the Round 1 and Round 2 executable boundaries.
+- **Upstream Repo & Critical-Path Source Integration**:
+  - `upstream-repo/` exists on disk with exact git HEAD `0a9da5232b6902dccf2fcf3db0a50019fe4c8745` matching `seed_spec.json`.
+  - Executing [`prove.py`](file:///data/shared/benchmarks/bme-bench/authoring/bme-182-neurips-from-heartbeat-to-cardioch/prove.py) confirms `Identical executable syntax trees _delay_descriptor_wave_spec _fourier_features` between `upstream-repo/src/model/ecg_mesh_model.py::DelayWaveECGEncoderV4` and [`environment/ecg_mesh_model.py`](file:///data/shared/benchmarks/bme-bench/tasks/bme-182-neurips-from-heartbeat-to-cardioch/environment/ecg_mesh_model.py)`::Encoder`.
+  - Both upstream PyTorch FFT wavelet spectral delay operators sit directly on the critical execution path (`Encoder.condition` invoked inside `phantom.render` for forward physics synthesis and prediction grading). Role B's `ctrl2_standalone_bypass` confirms tampering/bypassing fails with `reward = 0.0` (caught by 5 integrity/isolation checks plus all 42/42 accuracy SLAs).
 
 ---
 
-## 3. Real-BME-Systems Authenticity & Infrastructure Audit
-- **Biomedical Engineering Authenticity**:
-  - Genuine coupled cardiopulmonary cyber-physical inverse problem: online 12-lead ECG acquisition (600 samples at 500 Hz, AR(1) colored noise, baseline wander, contact faults with negative gain bias, bursts, trigger-straddling gaps, persistent channel outages including reference lead II) coupled via the upstream PyTorch multiscale wavelet-delay `Encoder` to a 4D (50-frame × 192-vertex) ventricular surface deformation model, viscoelastic electrode-carrier relaxation (`c_t = a c_{t-1} + (1 - a) u_t + eps_c`), mechanical probe lever (`1.25 * dot(beam, u)`), wrapped phase-encoded displacement tag tracks, and hard geometric/kinematic physical invariants.
-  - Not a synthetic stdin/stdout JSONL puzzle and not a generic black-box ML `.fit()` wrapper.
-- **Container & Execution Constraints**:
-  - `environment/Dockerfile` uses authorized `bmebench-base-physics-robotics:arm64`, keeps default root user, pins single-threaded BLAS/OpenMP (`OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1`), and runs 100% offline deterministically on CPU.
-  - Resource footprint well within limits: sum of Linux `VmHWM` across Stage 1, Stage 2, and scorer processes is `1734.41 MiB <= 2160.0 MiB` (`<= 3 GiB` cap), runtime `58.106 s <= 570.0 s` (`9.8×` contract budget headroom, `10.3×` Harbor `600 s` timeout headroom).
+## 2. Day-1 Anonymity & Zero Provenance Leak Check
+
+- **Regex Audit across `tasks/bme-182-neurips-from-heartbeat-to-cardioch/`**: Zero occurrences of paper title (`cardiochoreography`), repo slug (`time2track`), author/handle names (`chrisa142857`, `ziquan`, `tingting`, `guorong`), venue (`neurips`), DOIs, URLs (`github.com`, `gitlab.com`, `arxiv`, `biorxiv`), dataset/backbone identifiers (`ukbiobank`, `physiowave`), local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal groups/paths (`labdata`, `/data/shared`), or domestic mirrors (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`).
+- **Artifacts & Hygiene**: Zero symlinks, archives, or weight blobs inside `tasks/bme-182-neurips-from-heartbeat-to-cardioch/`.
+- **Metadata**: [`task.toml`](file:///data/shared/benchmarks/bme-bench/tasks/bme-182-neurips-from-heartbeat-to-cardioch/task.toml) has `author_name = "BME-Bench"`, `category = "T06_CPS"`, `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, `verifier.timeout_sec = 600.0`, and no `[verifier.environment]` section.
 
 ---
 
-## 4. Anti-Shortcut, Fairness & Control Discrimination Audit
-- **No Algorithm Leakage / Anti-Shortcut**:
-  - `environment/CONTRACT.md` specifies exact sensor equations, data shapes/dtypes, physical limits, high-electrical-load classification, and scoring formulas with **zero algorithmic recipes** (no mention of whitening, IRLS, cavity EP, Schur complement, EKF/smoother, or unwrapping strategy).
-  - Problem is genuinely non-convex (wrapped phase-encoded displacement observations + nonlinear `tanh`/`sin^2`/`cos^2` ventricular kinematics + discrete-mixture contact faults + coupled hidden viscoelastic carrier/fixture dynamics).
-- **Oracle Solution Integrity (`solution/solve.sh`, `frontend.py`, `inverse.inc`)**:
-  - Clean, self-contained two-stage physics-based estimator (whitened matched-filter grid search + Huber Gauss-Newton IRLS in Stage 1; 31-D `(x, u, c)` coupled causal Bayesian filter with cavity leave-one-lead-out fault classification, periodic `Encoder.condition` refresh, wrapped-tag residual unwrapping, and Schur-complement track offset elimination in Stage 2). Zero `/tests/` access, zero cheating.
-- **Ground-Truth Spot-Checks (`tests/` vs `CONTRACT.md`)**:
-  1. **State & Sensor Equations (`tests/regimes.py`)**: Verified `innov_x` spatial-column covariance `(1 - r^2) cov`, `u` innovation `(1 - d^2) I_3`, `c = a c_{t-1} + (1 - a) u + 0.035 eps_c`, `x_obs4 = x[:4] + (response @ c).reshape(4, 5)`, fault mean `[0, 0, -0.20, -0.20]` & std `[5, 10, 0.29, 0.32]`, `p_fault in [0.18, 0.28]`, exact stationary AR(1) covariance `sigma^2 * ar^|i-j|`, bursts (`p in [0.05, 0.10]`, length `14..37`, std `0.28..0.55`), gaps (`0.065`, length `16..43`), broad outliers (`p in [0.05, 0.10]`, std `3.8`), and wrapped `tags in [-span, span)` with constant per-track `span` match `CONTRACT.md` exactly.
-  2. **Metric Formulas & High-Load Rule (`tests/ref_model.py`, `tests/regimes.py`, `tests/verify.py`)**: Verified per-rig/tick RMS followed by arithmetic mean over ticks & rigs and unweighted pooling over 6 regimes; pairwise delay `2 * (lag_hat - lag_true)` over all 66 pairs `i < j` and 3 detail levels; cyclic velocity `(xyz[f+1] - xyz[f]) / 0.024` with Euclidean vector norm (no `/3`); ordered facet cross product `C = e1 x e2` relative norm error normalized by `||C_true(frame 0)||`; high electrical load `(n_outages >= 2) or (p_burst >= 0.10)` applying `0.01015 mV` / `0.01115 mV` ceilings to Regimes 3 and 4 only; and all 4 hard physical limits (`|x| <= 6`, disp `<= 24 mm`, step `<= 3.5 mm`, `dot(C, C_0) > 0`).
-  3. **Prefix & Determinism Guards (`tests/verify.py`, `tests/worker.py`)**: Verified trailing-whitespace-tolerant prefix matching before `    def recover(`, byte-identical `phantom.py` SHA-256, audit hooks blocking `/tests`/`/logs`/writes/subprocesses, strict read-only NumPy inputs, and reverse-order replay `A, B, B, A` (`max |dx| <= 1e-10`).
-- **Oracle Headroom**:
-  - All 6 pooled continuous metrics sit in **+17.9% to +23.6%** headroom (`>= 15%` required):
-    - Voltage: `0.007794 <= 0.009650` (**+19.2%**)
-    - Voltage change: `0.008195 <= 0.010500` (**+22.0%**)
-    - Pairwise delay: `1.323894 <= 1.612000` (**+17.9%**)
-    - Position: `0.168864 <= 0.220000` (**+23.2%**)
-    - Velocity: `0.852235 <= 1.100000` (**+22.5%**)
-    - Relative area: `0.006379 <= 0.008350` (**+23.6%**)
-- **Discrimination Controls (`authoring/.../b-controls/*/results.json` independently verified)**:
-  - `nop` (Harbor): `0.0` (`5/6` checks).
-  - `ctrl2_standalone_bypass`: `0.0` (`20/64`, fails `workspace_integrity` + all 6 regimes + pooled SLA).
-  - `ctrl3_decoupled_static`: `0.0` (`22/64`, fails all 6 regimes + pooled SLA).
-  - `ctrl4_r0_winning_strategy` (archived Round 0 winning strategy): `0.0` (`22/64`, fails all 6 regimes + pooled SLA by 213%–671%).
-  - `ctrl5_strong_static_carrier` (strong joint `(x, u)` EKF + global 3D unwrap, static `c = u`): `0.0` (`22/64`, fails all 6 regimes + pooled SLA by 52%–263%).
-  - `ctrl6_strong_local_unwrap` (strongest 31-D viscoelastic `(x, u, c)` EKF + fault EM + Woodbury + broad EM, local unwrapping): `0.0` (`32/64`, fails all 6 regimes + all 6 pooled metrics).
+## 3. Real-BME-Systems Authenticity Gate
+
+- **Authentic Biomedical Engineering Computation**: Online two-stage cyber-physical inverse problem coupling:
+  1. Dual-path echoed 12-lead ECG waveform deconvolution with stationary AR(1) electronics noise, polynomial/trigonometric baseline drift, random bursts, trigger-straddling gaps, persistent channel outages (including Lead II), and 4D contact faults (`acquisition.py`);
+  2. Joint online Bayesian filtering over 40 concurrent ventricular rigs × 20 ticks (`ecg_mesh_model.py` + `phantom.py`) coupling the upstream PyTorch multiscale spectral delay/phase encoder to a 192-vertex electromechanical ventricular wall, discrete rotating collar registration (`m ∈ {-3..+3}`) via wrapped optical interferometric fringes with uniform outliers, stateful eccentric carrier strain relaxation (`c = a c_prev + (1-a) u + 1.85 (R - R_prev) e_1 + ε`), wrapped phase-encoded mechanical tags with track offsets and broad outliers, and retained cyclic viscous mechanical work (`D = 0.78 D_prev + W`).
+- **Container & Runtime Compliance**: [`environment/Dockerfile`](file:///data/shared/benchmarks/bme-bench/tasks/bme-182-neurips-from-heartbeat-to-cardioch/environment/Dockerfile) builds cleanly from authorized `bmebench-base-physics-robotics:arm64`, keeps default root user, sets single-thread BLAS/OpenMP/PYTHONDONTWRITEBYTECODE env vars, runs 100% offline deterministically on 2 CPU cores, and stays well within the `<= 3 GiB` memory limit (`1954.71 MiB` total VmHWM across scorer + both workers, `<= 2160 MiB` contract cap) and time limit (`105.441 s` vs `570 s` internal / `600 s` outer).
 
 ---
 
-## 5. Verified Native Harbor 0.28.0 Receipts
-- **Oracle Job** (`synth/b-verify-jobs/bme-182-neurips-from-heartbeat-to-cardioch-oracle/bme-182-neurips-from-heartbeat-t__2pG4Tqg`):
+## 4. Anti-Shortcut, Fairness & Discrimination Gate
+
+- **No Algorithm Leaks & Non-Triviality**: [`CONTRACT.md`](file:///data/shared/benchmarks/bme-bench/tasks/bme-182-neurips-from-heartbeat-to-cardioch/environment/CONTRACT.md) specifies only physical forward equations, observation error laws, online protocol, physical limits, and metric ceilings without leaking closed-form solver recipes. The task is a coupled non-convex, mixed discrete-continuous online filtering problem (not a self-fuzzable exact-output puzzle or convex KKT problem).
+- **Oracle Cleanliness**: Audited [`solution/solve.sh`](file:///data/shared/benchmarks/bme-bench/tasks/bme-182-neurips-from-heartbeat-to-cardioch/solution/solve.sh), [`solution/frontend.py`](file:///data/shared/benchmarks/bme-bench/tasks/bme-182-neurips-from-heartbeat-to-cardioch/solution/frontend.py), and [`solution/inverse.inc`](file:///data/shared/benchmarks/bme-bench/tasks/bme-182-neurips-from-heartbeat-to-cardioch/solution/inverse.inc) — genuine AR(1)-whitened Cauchy IRLS Stage 1 + optical fringe mixture localization and 31-state `(x, u, c)` cavity-mixture Gauss-Newton/EKF Stage 2. Zero `/tests/` reads, zero lookahead, zero hardcoded seeds.
+- **Role B Discrimination Controls (`b-controls/results/*.json`)**: Verified all 5 private controls fail `0.0`:
+  - `ctrl1_nop`: `reward = 0.0` (12/23 passed).
+  - `ctrl2_standalone_bypass`: `reward = 0.0` (19/66 passed; caught by 5 integrity/isolation checks: `ecg_mesh_model_prefix_preserved`, `encoder_calibration_probe_pre`, `encoder_calibration_probe_post`, `audit_events_and_child_cpu`, `workspace_unmodified`, plus fails all 42/42 accuracy SLAs).
+  - `ctrl3_decoupled_static`: `reward = 0.0` (24/66 passed; fails all 42/42 accuracy SLAs across all 6 regimes + pooled).
+  - `ctrl4_strong_competent_baseline`: `reward = 0.0` (24/66 passed; verified genuine full AR(1) echo IRLS + optical fringe localization + 28-state `(x, u)` EKF + wrapped mechanical tags, fails all 42/42 accuracy SLAs across all 6 regimes + pooled).
+  - `ctrl5_r1_winner`: `reward = 0.0` (24/66 passed; archived Round-1 winning strategy fails all 42/42 accuracy SLAs across all 6 regimes + pooled).
+
+---
+
+## 5. Ground-Truth Spot-Check (`tests/` vs `CONTRACT.md`)
+
+Verified tricky hidden assertions directly across [`tests/canonical.py`](file:///data/shared/benchmarks/bme-bench/tasks/bme-182-neurips-from-heartbeat-to-cardioch/tests/canonical.py), [`tests/regimes.py`](file:///data/shared/benchmarks/bme-bench/tasks/bme-182-neurips-from-heartbeat-to-cardioch/tests/regimes.py), [`tests/grade.py`](file:///data/shared/benchmarks/bme-bench/tasks/bme-182-neurips-from-heartbeat-to-cardioch/tests/grade.py), and [`tests/worker_stage.py`](file:///data/shared/benchmarks/bme-bench/tasks/bme-182-neurips-from-heartbeat-to-cardioch/tests/worker_stage.py):
+
+1. **Dual-path echo & contact electrical fields**: `np.roll(V[:, l, :], k_l, axis=-1)` implements `V[l, (n - tap[l]) % 600]` identically to `CONTRACT.md`; `R_cur` is right-handed active rotation about `+z`; `reseat_jump = 1.85 * (R_cur - R_prev) @ [1,0,0]`; `c_collar = R.T @ c`; `artifact = (response @ c_collar).reshape(B, 4, 5)`; rotated basis `basis(ANGLE + theta)` applied to `x[:, :4, :]`. All 6 regimes respect every parameter interval stated in `CONTRACT.md`.
+2. **Mechanical registration & cyclic work**: `v_phys = 24*(v//24) + (v+m)%24` used for `canon.tracks`; unfolded `z = ideal + 1.25 * dot(beam, u) + offset + point + broad` wrapped via half-open `[-span, span)`; cyclic velocity `(np.roll(xyz, -1, axis=1) - xyz) / 0.024` yields `W = 0.024 * sum(v^2)` and `D = 0.78 * D_prev + W` through all resets.
+3. **Orientation, area & ceilings**: Primary triangle cross product `C1 = (p01 - p00) × (p10 - p00)` and complementary cross product `C2 = (p10 - p11) × (p01 - p11)` both match `CONTRACT.md` vertex ordering; hard limits (`|x| <= 6`, `disp <= 24 mm`, `step <= 3.5 mm`, `dot(C1, C1_0) > 0`, `dot(C2, C2_0) > 0`) and all 42 numerical ceilings (`REGIME_CEILINGS` + `POOLED_CEILINGS`) match `CONTRACT.md` bit-for-bit.
+4. **Canonical integrity**: `PHANTOM_SHA256` (`1fba7d5787b33f916cdeee7223aa5e115d7071c4788629f1bd041db897a4b083`) matches `sha256sum environment/phantom.py`; `worker_stage.py` enforces read-only NumPy inputs, PEP 578 audit hook, separate Stage 1 / Stage 2 persistent processes, and reverse-order replay determinism (`<= 1e-10`).
+
+---
+
+## 6. Verified Native Harbor 0.28.0 Receipts
+
+Both receipts were generated strictly after the latest `tasks/` edits (`tasks/` latest mtime `2026-12-30 16:49:43`, Harbor oracle finished `17:00:57`, Harbor nop finished `17:01:31`):
+
+- **Oracle** (`/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/bme-182-neurips-from-heartbeat-to-cardioch-oracle/bme-182-neurips-from-heartbeat-t__EjsC6ci`):
   - `verifier/reward.txt`: `1.0`
-  - `result.json`: `exception_info: null`, `verifier_result.rewards.reward: 1.0`, `n_errored_trials: 0`
-  - `verifier/results.json`: `64/64` passed across all 9 hidden families (`fatal_error: null`, `elapsed_sec: 58.106`, `total_vmhwm_mib: 1734.41`, `replay_diff_A: 0.0`, `replay_diff_B: 0.0`, `stage1_stdout_len: 0`, `stage2_stdout_len: 0`, `violations: []`).
-- **NOP Job** (`synth/b-verify-jobs/bme-182-neurips-from-heartbeat-to-cardioch-nop/bme-182-neurips-from-heartbeat-t__TGtnYUf`):
+  - `result.json`: `exception_info: null`, `reward_valid: true`, `verifier_result.rewards.reward: 1.0`
+  - `verifier/results.json`: **66 / 66** checks passed across all 9 families (`integrity_and_isolation` 12/12, `short_edge_cases_and_replay` 6/6, 6 graded regimes 7/7 each, `pooled_sla` 6/6); `elapsed_sec = 105.441 s`; `total_vmhwm_mib = 1954.71 MiB`.
+  - **Fair Oracle Headroom**: Minimum across all 42 continuous SLA checks is **16.67%** (`regime_tp176` `metric_change`), maximum **26.34%**, pooled headroom **16.84%–21.13%** (`>= 15%` everywhere).
+- **NOP** (`/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/bme-182-neurips-from-heartbeat-to-cardioch-nop/bme-182-neurips-from-heartbeat-t__krSsKqz`):
   - `verifier/reward.txt`: `0.0`
-  - `result.json`: `exception_info: null`, `verifier_result.rewards.reward: 0.0`
-  - `verifier/results.json`: `5/6` passed (clean `NotImplementedError` caught in `stage1`).
+  - `result.json`: `exception_info: null`, `reward_valid: true`, `verifier_result.rewards.reward: 0.0`
+  - `verifier/results.json`: **12 / 23** passed (11 failed on `NotImplementedError`); `elapsed_sec = 3.516 s`; `total_vmhwm_mib = 1217.22 MiB`.
 
 ---
 
 ## Final Decision
-All hard gates (2026 full-text paper & exact upstream repo grounding, zero anonymity leaks, authentic real-BME-systems computation, 100% contract fairness, strong oracle headroom, decisive failure of R0 strategy + two strong R1 baselines + standalone bypass, and valid native Harbor 0.28.0 `oracle=1.0`/`nop=0.0` receipts) pass with **0 defects**. Approved **`ready_for_luna`** with score **97/100**.
+
+All mandatory iron-law, authenticity, anonymity, fairness, anti-shortcut, discrimination, and Harbor 0.28.0 receipt checks pass with **0 defects** and **score = 98**. Approved as `ready_for_luna`.

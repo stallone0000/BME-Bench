@@ -1,9 +1,9 @@
-# Restore a damaged EEG archive
+# Resynchronize a damaged EEG archive
 
-An EEG recorder stores one-second electrode packets and a separate, compressed representation of the whole recording. The raw archive has synchronized gaps across multiple leads. The backup is noisy and can contain isolated gross errors. The supplied decoder also disagrees with the recorder firmware on some index and padding conventions.
+An EEG recorder writes one-second electrode traces and an independent summary from a fixed neural encoder. After a storage fault, whole groups of leads are absent. The surviving traces have lost their gain settings and the start positions of two circular buffers. The summary has its own drifting calibration and intermittent corruption. Both paths describe the same recording.
 
-Repair the encoder in `/workspace/recorder.py` and implement `Recorder.recover` there. Preserve measured samples, reconstruct missing potentials in the original montage and return the telemetry implied by the completed recording. The downstream review needs both temporal detail and reliable spatial contrasts. A smooth trace alone can conceal substantial errors.
+Repair the firmware conventions in `/workspace/recorder.py` and implement `Recorder.recover` there. Return the synchronized, average-referenced EEG and the clean telemetry implied by it. The review system needs faithful surviving traces, recovered activity inside gaps, spectral and temporal detail, and accurate bipolar contrasts.
 
-Read `/workspace/CONTRACT.md` for the calibration, firmware semantics, interface and acceptance limits. Work offline on CPU. You may add helper modules in the workspace. Run `python3 smoke.py` there for an interface check. It does not estimate recovery quality.
+Read `/workspace/CONTRACT.md` for the complete interface and acceptance rules. Work offline on CPU. You may add helper modules in the workspace. Run `python3 smoke.py` there for an interface check only.
 
-This is a synthetic signal-recovery exercise. The output is unsuitable for patient care.
+This is a synthetic instrument test. The output is unsuitable for patient care.

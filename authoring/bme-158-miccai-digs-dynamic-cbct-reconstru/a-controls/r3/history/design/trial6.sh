@@ -1,0 +1,535 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cat << 'EOF' > /workspace/cbct4d/ffd.py
+"""Differentiable 3D Cubic B-Spline Free-Form Deformation (FFD) Module."""
+import math
+import torch
+from torch import nn
+
+
+class FFD(nn.Module):
+    """Differentiable 3D uniform cubic B-spline Free-Form Deformation operator."""
+
+    def __init__(
+        self,
+        n_voxel,
+        d_voxel,
+        grid_spacing,
+        n_channels: int = 3,
+        return_jacobian: bool = True,
+        off_origin=(0.0, 0.0, 0.0),
+    ):
+        super().__init__()
+        self.n_voxel = [int(v) for v in n_voxel]
+        self.d_voxel = [float(v) for v in d_voxel]
+        self.grid_spacing = [float(v) for v in grid_spacing]
+        self.n_channels = int(n_channels)
+        self.return_jacobian = bool(return_jacobian)
+        self.off_origin = [float(v) for v in off_origin]
+
+        self.grid_dim = tuple(
+            int(math.ceil(nv / sp)) + 3
+            for nv, sp in zip(self.n_voxel, self.grid_spacing)
+        )
+
+        origin_min = [
+            off - 0.5 * nv * dv
+            for off, nv, dv in zip(self.off_origin, self.n_voxel, self.d_voxel)
+        ]
+        inv_h = [1.0 / (sp * dv) for sp, dv in zip(self.grid_spacing, self.d_voxel)]
+        p_max = [float(g) - 2.0 - 1e-5 for g in self.grid_dim]
+
+        self.register_buffer("origin_min", torch.tensor(origin_min, dtype=torch.float32))
+        self.register_buffer("inv_h", torch.tensor(inv_h, dtype=torch.float32))
+        self.register_buffer("p_min", torch.ones(3, dtype=torch.float32))
+        self.register_buffer("p_max", torch.tensor(p_max, dtype=torch.float32))
+
+        offs = torch.stack(
+            torch.meshgrid(
+                torch.arange(4, dtype=torch.long),
+                torch.arange(4, dtype=torch.long),
+                torch.arange(4, dtype=torch.long),
+                indexing="ij",
+            ),
+            dim=-1,
+        ).reshape(64, 3)
+        self.register_buffer("offs", offs)
+
+    @staticmethod
+    def _basis_and_deriv(u: torch.Tensor):
+        u2 = u * u
+        u3 = u2 * u
+        omu = 1.0 - u
+        B = torch.stack(
+            [
+                (omu * omu * omu) / 6.0,
+                (3.0 * u3 - 6.0 * u2 + 4.0) / 6.0,
+                (-3.0 * u3 + 3.0 * u2 + 3.0 * u + 1.0) / 6.0,
+                u3 / 6.0,
+            ],
+            dim=-1,
+        )
+        dB = torch.stack(
+            [
+                -0.5 * omu * omu,
+                1.5 * u2 - 2.0 * u,
+                -1.5 * u2 + u + 0.5,
+                0.5 * u2,
+            ],
+            dim=-1,
+        )
+        return B, dB
+
+    def precompute_weights(self, points: torch.Tensor):
+        """Precompute 64-neighbor lattice indices and B-spline value/derivative weights."""
+        Gx, Gy, Gz = self.grid_dim
+        origin_min = self.origin_min.to(device=points.device, dtype=points.dtype)
+        inv_h = self.inv_h.to(device=points.device, dtype=points.dtype)
+        p_min = self.p_min.to(device=points.device, dtype=points.dtype)
+        p_max = self.p_max.to(device=points.device, dtype=points.dtype)
+        offs = self.offs.to(device=points.device)
+
+        p_raw = (points - origin_min) * inv_h + 1.0
+        in_bounds = ((p_raw >= p_min) & (p_raw <= p_max)).to(points.dtype)
+        p = torch.clamp(p_raw, min=p_min, max=p_max)
+
+        idx0 = torch.floor(p).long()
+        u = p - idx0.to(points.dtype)
+        B, dB = self._basis_and_deriv(u)
+
+        base = idx0 - 1
+        ix = base[:, 0:1] + offs[None, :, 0]
+        iy = base[:, 1:2] + offs[None, :, 1]
+        iz = base[:, 2:3] + offs[None, :, 2]
+        flat_idx = (ix * Gy + iy) * Gz + iz  # [P, 64]
+
+        bx = B[:, 0, :][:, offs[:, 0]]
+        by = B[:, 1, :][:, offs[:, 1]]
+        bz = B[:, 2, :][:, offs[:, 2]]
+        w = bx * by * bz  # [P, 64]
+
+        dbx = dB[:, 0, :][:, offs[:, 0]] * (inv_h[0] * in_bounds[:, 0:1])
+        dby = dB[:, 1, :][:, offs[:, 1]] * (inv_h[1] * in_bounds[:, 1:2])
+        dbz = dB[:, 2, :][:, offs[:, 2]] * (inv_h[2] * in_bounds[:, 2:3])
+        w_d = torch.stack([dbx * by * bz, bx * dby * bz, bx * by * dbz], dim=1)  # [P, 3, 64]
+        return flat_idx, w, w_d
+
+    def forward_basis(
+        self,
+        points: torch.Tensor,
+        ctrl_grid_ranks: torch.Tensor,
+        return_jacobian=None,
+        cached=None,
+    ):
+        """Evaluate all R spatial basis fields (and spatial Jacobians) in one gather."""
+        ret_jac = self.return_jacobian if return_jacobian is None else bool(return_jacobian)
+        Gx, Gy, Gz, C, R = ctrl_grid_ranks.shape
+        if (Gx, Gy, Gz) != self.grid_dim:
+            raise ValueError(f"Expected grid spatial shape {self.grid_dim}, got {(Gx, Gy, Gz)}")
+        flat_idx, w, w_d = self.precompute_weights(points) if cached is None else cached
+        vals = ctrl_grid_ranks.reshape(-1, C * R)[flat_idx]  # [P, 64, C*R]
+        U = torch.bmm(w.unsqueeze(1), vals).squeeze(1).reshape(-1, C, R)
+        if not ret_jac:
+            return U
+        if C != 3:
+            raise ValueError("Jacobian computation requires n_channels == 3")
+        # [P, 3(j), 64] @ [P, 64, 3(i)*R] -> [P, 3(i), 3(j), R]
+        JU = torch.bmm(w_d, vals).reshape(-1, 3, 3, R).permute(0, 2, 1, 3).contiguous()
+        return U, JU
+
+    def forward(self, points: torch.Tensor, ctrl_grid: torch.Tensor):
+        if ctrl_grid.ndim != 4:
+            raise ValueError(f"Expected ctrl_grid of shape [Gx, Gy, Gz, C], got {tuple(ctrl_grid.shape)}")
+        if tuple(ctrl_grid.shape[:3]) != self.grid_dim:
+            raise ValueError(f"Expected grid_dim {self.grid_dim}, got {tuple(ctrl_grid.shape[:3])}")
+        if ctrl_grid.shape[3] != self.n_channels:
+            raise ValueError(f"Expected {self.n_channels} channels, got {ctrl_grid.shape[3]}")
+
+        res = self.forward_basis(points, ctrl_grid.unsqueeze(-1), return_jacobian=self.return_jacobian)
+        if not self.return_jacobian:
+            return res.squeeze(-1)
+        U, JU = res
+        disp = U.squeeze(-1)
+        eye = torch.eye(3, device=points.device, dtype=points.dtype).unsqueeze(0)
+        K = eye + JU.squeeze(-1)
+        return disp, K
+EOF
+
+cat << 'EOF' > /workspace/cbct4d/reconstruct.py
+"""Deformation-Informed 4D Gaussian Splatting Dynamic CBCT Reconstruction."""
+import argparse
+import math
+import os
+import numpy as np
+import torch
+import torch.nn.functional as F
+
+from xray_gaussian_rasterization_voxelization import (
+    GaussianRasterizationSettings,
+    GaussianRasterizer,
+)
+
+from cbct4d.ffd import FFD
+from cbct4d.gaussian.gaussian_model import TemporalBSpline
+from cbct4d.utils.general_utils import safe_state
+
+
+def _backproject_init(projs_clean: torch.Tensor, cams, scanner_cfg, n_vox: int = 32):
+    """Cone-weighted backprojection with tapering at truncated edges."""
+    dev = projs_clean.device
+    nt,H,W = projs_clean.shape
+    du,dv = scanner_cfg["dDetector"]
+    dso,dsd = scanner_cfg["DSO"],scanner_cfg["DSD"]
+    offsets = projs_clean.new_tensor(scanner_cfg["offDetector"])
+    x = (torch.arange(W,device=dev)+.5-W/2)*du+offsets[0,:,None]
+    y = (torch.arange(H,device=dev)+.5-H/2)*dv-offsets[1,:,None]
+    measured = projs_clean*dsd*torch.rsqrt(dsd**2+x[:,None,:]**2+y[:,:,None]**2)
+    pad = W//2
+    edge = torch.linspace(0,math.pi/2,pad+1,device=dev)[1:].cos().square()
+    padded = torch.cat([measured[...,:1]*edge.flip(0), measured, measured[...,-1:]*edge],-1)
+    freqs = torch.fft.rfftfreq(padded.shape[-1], device=dev)
+    ramp = freqs*torch.cos(.5*math.pi*freqs)**2
+    filtered = torch.fft.irfft(torch.fft.rfft(padded)*ramp,n=padded.shape[-1])[...,pad:pad+W]
+
+    off = scanner_cfg["offOrigin"]
+    sv = scanner_cfg["sVoxel"]
+    axes = [o + ((torch.arange(n_vox, device=dev)+.5)/n_vox-.5)*s for o,s in zip(off,sv)]
+    grid = torch.stack(torch.meshgrid(*axes,indexing="ij"),dim=-1)
+    clip = F.pad(grid.reshape(-1,3), (0,1), value=1) @ torch.stack([cam.full_proj_transform for cam in cams])
+    depth = clip[:,:,3].clamp_min(.01)
+    coords = clip[:,:,:2]/depth[...,None]
+    sample = F.grid_sample(filtered[:,None], coords[:,None], align_corners=False)[:,0,0]
+    weight = ((1-coords.abs().amax(-1))*min(H,W)/6).clamp(0,1)
+    value = (weight*sample*(dso/depth)**2).sum(0) / weight.sum(0).clamp_min(.4*nt)
+    return value.reshape(grid.shape[:-1]).clamp_min(0),grid
+
+
+def _make_rasterizers(cams):
+    rasts = []
+    for cam in cams:
+        if cam.mode == 0:
+            tanx, tany = 1.0, 1.0
+        else:
+            tanx = math.tan(cam.FoVx * 0.5)
+            tany = math.tan(cam.FoVy * 0.5)
+        rset = GaussianRasterizationSettings(
+            image_height=int(cam.image_height),
+            image_width=int(cam.image_width),
+            tanfovx=tanx,
+            tanfovy=tany,
+            scale_modifier=1.0,
+            viewmatrix=cam.world_view_transform,
+            projmatrix=cam.full_proj_transform,
+            prefiltered=False,
+            mode=int(cam.mode),
+            debug=False,
+        )
+        rasts.append(GaussianRasterizer(rset))
+    return rasts
+
+
+def reconstruct_scan(input_npz: str, output_dir: str, seed: int = 0) -> None:
+    safe_state(seed)
+    os.makedirs(output_dir, exist_ok=True)
+    dev = torch.device("cuda")
+
+    from cbct4d.panel import calibrated_scene
+    scene = calibrated_scene(input_npz, output_dir)
+    cams = scene.getTrainCameras()
+    scanner_cfg = scene.scanner_cfg
+    nt = len(cams)
+    t_train = torch.tensor(scene.timestamps, dtype=torch.float32, device=dev)
+    projs_train = torch.stack([cam.original_image[0] for cam in cams], dim=0).contiguous()  # [Nt, H, W]
+
+    # Initialize on a regular grid ranked by measured backprojection.
+    fbp, grid = _backproject_init(projs_train, cams, scanner_cfg, n_vox=21)
+    select = fbp.flatten().topk(3700).indices
+    xyz = torch.nn.Parameter(grid.reshape(-1, 3)[select].clone())
+    n_pts = len(xyz)
+    sigma = 0.065
+    pixel_area = math.prod(scanner_cfg["dDetector"]) * (scanner_cfg["DSO"]/scanner_cfg["DSD"])**2
+    integral = projs_train.sum((1,2)).median() * pixel_area
+    score = fbp.flatten()[select]
+    weights = score + score.mean()*.25
+    peak = weights * integral / (weights.sum().clamp_min(1e-9)*(2*math.pi)**1.5*sigma**3)
+    density_raw = torch.nn.Parameter(peak[:,None].clamp_min(.0001).log())
+    scale_raw = torch.nn.Parameter(xyz.new_full(xyz.shape, math.log(sigma)))
+    rot_raw = torch.nn.Parameter(xyz.new_tensor([1.,0.,0.,0.]).repeat(n_pts,1))
+
+    grid_spacing = [nv / 6 for nv in scanner_cfg["nVoxel"]]
+    ffd = FFD(scanner_cfg["nVoxel"], scanner_cfg["dVoxel"], grid_spacing,
+              off_origin=scanner_cfg["offOrigin"]).to(dev)
+    t_spacing = max(1., (nt-1)/19.01)
+    t_net = TemporalBSpline(nt, t_spacing).to(dev)
+    eye = torch.eye(t_net.nc, device=dev)
+    basis = t_net(t_train, eye)
+    basis = basis - basis.mean(0)
+    # Mass-weighted detector centroid after correcting for flex and magnification.
+    height = projs_train.shape[1]
+    rows = torch.arange(height, device=dev) + .5 - height/2
+    profile = projs_train.sum(-1)
+    flex = torch.as_tensor(scanner_cfg["offDetector"][1], device=dev)
+    center = (profile @ rows) * scanner_cfg["dDetector"][1] / profile.sum(-1).clamp_min(1e-6) - flex
+    trace = (center - center.mean()) * scanner_cfg["DSO"] / scanner_cfg["DSD"]
+    curvature = eye.diff(n=2, dim=0)
+    gram = basis.T @ basis + .025 * curvature.T @ curvature + .0001*eye
+    signal = torch.linalg.solve(gram.cpu(), (basis.T @ trace).cpu()).to(dev)
+    signal /= (basis @ signal).square().mean().sqrt().clamp_min(.004)
+    t_grid = torch.nn.Parameter(torch.stack([signal, .28*torch.gradient(signal)[0]], -1))
+    v_grid = torch.nn.Parameter(xyz.new_zeros((*ffd.grid_dim, 3, 2)))
+    rasts = _make_rasterizers(cams)
+    params = [xyz, density_raw, scale_raw, rot_raw, v_grid, t_grid]
+    rates = [.0035, .072, .018, .021, .006, .022]
+    opt = torch.optim.Adam([dict(params=[p], lr=lr) for p,lr in zip(params, rates)], fused=True)
+    rng = np.random.default_rng(seed)
+    norm = projs_train.amax((1,2)).median().clamp_min(1e-6)
+    steps, warm, batch = 193, 29, 4
+    order = np.concatenate([rng.permutation(nt) for _ in range(1+steps*batch//nt)])
+    identity = torch.eye(3, device=dev)
+    screen = torch.zeros_like(xyz)
+    for it in range(steps):
+        ids = order[it*batch:(it+1)*batch].tolist()
+        frac = max(0, (it-warm)/(steps-warm))
+        for j,(group,lr) in enumerate(zip(opt.param_groups, rates)):
+            factor = .05 + .95*math.cos(frac*math.pi/2)**2
+            if j<4 and warm <= it < warm+38:
+                factor *= .22
+            group['lr'] = lr * factor
+        opt.zero_grad(set_to_none=True)
+        sc = scale_raw.exp()
+        dn = density_raw.exp()
+        rt = F.normalize(rot_raw, dim=-1)
+        reg = 0.
+        if it >= warm:
+            # Alternating linearization. Hold spline sampling points fixed
+            # within a few geometry updates, then resample the moving cloud.
+            if (it-warm)%4 == 0:
+                cached = ffd.precompute_weights(xyz.detach())
+            disp, derivative = ffd.forward_basis(xyz, v_grid, cached=cached)
+            time = basis @ t_grid
+            coeff = time[ids]
+            moved = xyz + (coeff @ disp.flatten(0,1).T).view(batch,-1,3)
+            K = identity + (coeff @ derivative.flatten(0,2).T).view(batch,-1,3,3)
+            det = (K[:,:,0]*torch.linalg.cross(K[:,:,1], K[:,:,2])).sum(-1, keepdim=True)
+            opacity = dn / det.clamp_min(.1)
+            bend = sum(v_grid.diff(n=2,dim=i).square().mean() for i in range(3))
+            reg = (.12*bend + .045*v_grid.square().mean() +
+                   .00007*(time[:,0]-basis@signal).square().mean()+.000005*t_grid.diff(n=2,dim=0).square().mean() +
+                   .00012*(det-1).square().mean() + .1*F.relu(.5-det).square().mean())
+        outputs = []
+        for j,i in enumerate(ids):
+            dynamic = it >= warm
+            outputs.append(rasts[i](
+                means3D=moved[j] if dynamic else xyz, means2D=screen,
+                opacities=opacity[j] if dynamic else dn, scales=sc, rotations=rt,
+                deformJacobians=K[j] if dynamic else None)[0][0])
+        residual = (torch.stack(outputs)-projs_train[ids])/norm
+        loss = .026*(residual.square()+.012**2).sqrt().mean() + .65*residual.square().mean()
+        (loss + reg).backward()
+        opt.step()
+
+    with torch.no_grad():
+        xyz_out = xyz.cpu().numpy()
+        dens_out = density_raw.exp().cpu().numpy()
+        scale_out = scale_raw.exp().cpu().numpy()
+        rot_out = F.normalize(rot_raw, dim=-1).cpu().numpy()
+        np.savez(
+            os.path.join(output_dir, "model.npz"),
+            xyz=xyz_out,
+            density=dens_out,
+            scaling=scale_out,
+            rotation=rot_out,
+        )
+        np.savez(
+            os.path.join(output_dir, "deform.npz"),
+            v_grid=v_grid.detach().cpu().numpy().astype(np.float32),
+            t_grid=t_grid.detach().cpu().numpy().astype(np.float32),
+            train_timestamps=t_train.detach().cpu().numpy().astype(np.float32),
+            n_voxel=np.array(scanner_cfg["nVoxel"], dtype=np.int32),
+            d_voxel=np.array(scanner_cfg["dVoxel"], dtype=np.float32),
+            grid_spacing=np.array(grid_spacing, dtype=np.float64),
+            off_origin=np.array(scanner_cfg["offOrigin"], dtype=np.float32),
+            nt=np.int32(nt),
+            t_spacing=np.float64(t_spacing),
+        )
+
+
+@torch.no_grad()
+def evaluate_deformation(
+    model_dir: str,
+    points_world: np.ndarray,
+    timestamps: np.ndarray,
+):
+    """Evaluate continuous Lagrangian displacement & analytical Jacobian through cbct4d.ffd.FFD."""
+    dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    with np.load(os.path.join(model_dir, "deform.npz"), allow_pickle=False) as state:
+        d = dict(state)
+
+    ffd = FFD(
+        d["n_voxel"].tolist(),
+        d["d_voxel"].tolist(),
+        d["grid_spacing"].tolist(),
+        n_channels=3,
+        return_jacobian=True,
+        off_origin=d["off_origin"].tolist(),
+    ).to(dev)
+    t_net = TemporalBSpline(int(d["nt"]), float(d["t_spacing"])).to(dev)
+
+    v_grid = torch.tensor(d["v_grid"], dtype=torch.float32, device=dev)
+    t_grid = torch.tensor(d["t_grid"], dtype=torch.float32, device=dev)
+    t_train = torch.tensor(d["train_timestamps"], dtype=torch.float32, device=dev)
+    t_query = torch.tensor(np.asarray(timestamps, dtype=np.float32).reshape(-1), dtype=torch.float32, device=dev)
+    pts = torch.tensor(np.asarray(points_world, dtype=np.float32), dtype=torch.float32, device=dev)
+
+    # Exact canonical zero-temporal-mean centering over training timestamps
+    w_mean = t_net(t_train, t_grid).mean(dim=0, keepdim=True)
+    w_q = t_net(t_query, t_grid) - w_mean  # [T, R]
+
+    # The world derivative is linear in coefficients. Interpolate each
+    # spatial factor once, then combine at arbitrary continuous times.
+    eye = torch.eye(3, device=dev)
+    fields = [ffd(pts, ctrl.contiguous()) for ctrl in v_grid.unbind(-1)]
+    u, jac = (torch.stack(items) for items in zip(*fields))
+    disp = torch.einsum("tr,rpi->tpi", w_q, u)
+    K = eye + torch.einsum("tr,rpij->tpij", w_q, jac-eye)
+    return disp.cpu().numpy(), K.cpu().numpy()
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Dynamic 4D Cone-Beam CT Reconstruction")
+    parser.add_argument("--input", type=str, required=True, help="Path to input CBCT scan .npz")
+    parser.add_argument("--output", type=str, required=True, help="Path to output model directory")
+    parser.add_argument("--seed", type=int, default=0, help="Deterministic RNG seed")
+    args = parser.parse_args()
+    os.makedirs(args.output, exist_ok=True)
+    reconstruct_scan(args.input, args.output, seed=args.seed)
+
+
+if __name__ == "__main__":
+    main()
+EOF
+
+
+
+cat << 'EOF' > /workspace/cbct4d/panel.py
+"""Framewise panel correction and calibrated camera construction."""
+import os
+import tempfile
+
+import numpy as np
+from scipy.ndimage import gaussian_filter, convolve
+
+
+class PanelStream:
+    def __init__(self, mix):
+        self.mix = mix.astype(float)
+        self.history = None
+        phi = np.arange(8)*np.pi/8
+        axes = np.stack((np.cos(phi), np.sin(phi)), 1)
+        # Leave-one-out optical gauge consensus.
+        self.keep = np.array([np.delete(np.arange(8), i) for i in range(8)])
+        self.axes = axes
+        self.design = axes[self.keep]
+        self.inverses = np.linalg.pinv(self.design)
+
+    def step(self, projections, invalid, gauge, monitor, soft, scatter, retain):
+        g = gauge[self.keep]
+        candidates = (self.inverses @ g[...,None])
+        err = (self.design @ candidates)[...,0] - g
+        shift = candidates[np.argmin((err**2).sum(1)),:,0]
+        if np.max(np.abs(self.axes @ shift - gauge)) < .85:
+            shift = self.axes.T @ gauge / 4
+        read = np.exp(-projections.astype(float))
+        if self.history is None:
+            self.history = np.zeros((2,*read.shape))
+            self.dose = np.zeros_like(read)
+        r = retain.astype(float)[:,None,None]
+        trail = (self.mix * retain) @ self.history.reshape(2,-1)
+        flux = (read-trail.reshape(read.shape))/(1-self.mix@retain)
+        # Recover missing shared charge with an iterative discrete harmonic
+        # extension, before updating the lag stores.
+        if invalid.any():
+            kernel = np.array([[0,1,0],[1,0,1],[0,1,0]],float)/4
+            for _ in range(8):
+                flux[invalid] = convolve(flux, kernel, mode="mirror")[invalid]
+        self.history = r*self.history+(1-r)*flux
+        # Deconvolve charge sharing before undoing nonlinear collection.
+        if self.mix.sum() > 0:
+            q = flux
+            for _ in range(6):
+                q = (flux-.16*gaussian_filter(q, 2, radius=4, mode="mirror"))/.84
+            load = .65*self.dose + .35*np.mean(self.dose, axis=0)
+            eta = 1/(1+(.14+.18*soft)*load)
+            flux = np.clip(q / np.maximum(eta-.095*q,.25), 0, 2)
+            self.dose = .92*self.dose + .08*flux
+        good = np.abs(monitor - np.median(monitor)) <= .012
+        mixed = flux / np.mean(monitor[good])
+        trans = mixed
+        for _ in range(6):
+            trans = mixed - scatter*gaussian_filter(1-trans, 2, radius=4, mode='mirror')
+        trans = trans.clip(.004,1.3)
+        line = -np.log(trans)
+        for _ in range(5):
+            lo = soft*np.exp(-1.31*line)
+            hi = (1-soft)*np.exp(-.79*line)
+            line += (lo+hi-trans)/(1.31*lo+.79*hi)
+        # Stabilize quantum noise before denoising overlapping cosine patches.
+        # The highest mixed difference rejects locally linear trends.
+        if self.mix.sum() > 0:
+            from scipy.ndimage import uniform_filter
+            from scipy.fft import dct
+            root = np.exp(-.5*line)
+            lap = convolve(root, np.outer([1,-2,1], [1,-2,1])/6, mode="mirror")
+            noise = max(1e-6, np.median(abs(lap))/.6745)
+            n = 4
+            basis = dct(np.eye(n), axis=0, norm='ortho')
+            transform = np.kron(basis, basis)
+            patches = np.lib.stride_tricks.sliding_window_view(
+                np.pad(root, n-1, mode="reflect"), (n,n))
+            coeff = patches.reshape(-1,n*n) @ transform.T
+            # Continuous attenuation of small AC coefficients.
+            ac = coeff[:,1:]
+            scaled = (ac/(1.95*noise))**2
+            ac *= 1 - 1/(1+scaled*scaled)
+            filtered = (coeff @ transform).reshape(patches.shape)
+            h,w = root.shape
+            clean = sum(filtered[i:i+h,j:j+w,n-1-i,n-1-j]
+                        for i in range(n) for j in range(n))/(n*n)
+            line = -2*np.log(clean.clip(.02,1))
+            line[uniform_filter(line, size=3) < noise] = 0
+        return line.clip(min=0).astype('f'), shift.astype('f')
+
+
+def calibrated_scene(input_npz, output_dir):
+    from cbct4d.dataset import Scene
+
+    with np.load(input_npz, allow_pickle=False) as f:
+        scan = dict(f)
+    stream = PanelStream(scan['mix'])
+    panels = zip(*(scan[key] for key in
+                   ('projections','invalid','gauge','monitor','soft','scatter','retain')))
+    lines, offsets = zip(*(stream.step(*args) for args in panels))
+    lines, offsets = np.stack(lines), np.stack(offsets)
+    np.savez(os.path.join(output_dir,'panel.npz'), mono=lines, shift=offsets)
+    scan['offDetector'] = scan['offDetector'] + offsets.T
+    scan['projections'] = lines
+    with tempfile.NamedTemporaryFile(suffix='.npz') as tmp:
+        np.savez(tmp, **scan)
+        tmp.flush()
+        return Scene(tmp.name, data_device='cuda', shuffle=False)
+EOF
+
+# Apply the same transport to both integrated CUDA paths, including Python covariance.
+python3 - <<'PYTHON'
+from pathlib import Path
+p = Path('/workspace/cbct4d/gaussian/render_query.py')
+s = p.read_text()
+if 'density / torch.linalg.det' not in s:
+    lines = []
+    for line in s.splitlines():
+        lines.append(line)
+        if ', jacobians = pc.deformation(' in line:
+            lines.append('            density = density / torch.linalg.det(jacobians)[:, None]')
+    p.write_text(chr(10).join(lines) + chr(10))
+PYTHON

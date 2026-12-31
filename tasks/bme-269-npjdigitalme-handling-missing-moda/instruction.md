@@ -1,0 +1,5 @@
+A thoracic oncology registry is transferring a frozen survival model between centers. Clinical summaries, planning CT and biopsy slide descriptors arrive on different scales of reliability. Whole scans or slides may be unavailable. Even a profile with no gaps may contain extraction errors. A site supplies paired quality-control measurements and a history of right-censored outcomes.
+
+Complete `/workspace/survival.py` to recover trustworthy measurements on the observed support and calibrate the existing model for that site. The audit compares your system with the same model run on centrally processed versions of the same patients. Both survival estimates and the signal lost when an input stream disappears matter. Every patient must remain evaluable.
+
+Read `/workspace/CONTRACT.md` for the two interfaces, statistical targets, constraints and scoring. Keep `backbone.py` unchanged. You can run `python3 smoke.py` for a small interface check. The evaluation runs offline on CPU. All profiles and outcomes are synthetic and intended only for engineering evaluation.

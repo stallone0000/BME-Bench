@@ -18,23 +18,16 @@ from workloads import SCORED_REGIMES, build_boundary_probes, build_scored_suite
 WORKSPACE = Path("/workspace")
 EDIT_MARKER = b"    # Editable receiver starts here"
 FROZEN_PREFIX_SHA256 = "126709f2dd0536cf3aea2c4bf97841dd59e02cf0813dcb88e6d78b1e892e2921"
-RECEIVE_PY_SHA256 = "ad27424e204b185ebd92f5b3dfb4a17c5ed1c543a18f6903289fc71d0f2c1632"
+RECEIVE_PY_SHA256 = "d2ea4040bd99458d4901b5110fbfae20da4c3e0ffd4cdf0b7a9a5a218eb2d1d0"
 
-POOLED_CAPS = {
-    "F": 0.0495,
-    "M": 0.036,
-    "C": 0.01835,
-    "E": 0.000808,
-    "S": 0.041,
-    "U": 0.077,
-}
+POOLED_CAPS = {'F': 0.0384, 'M': 0.0426, 'C': 0.124, 'E': 0.0275, 'S': 0.0418, 'U': 0.076}
 INDIVIDUAL_CAPS = {
-    "F": 0.0805,
-    "M_base": 0.0615,
-    "C": 0.0256,
-    "E": 0.00109,
-    "S": 0.047,
-    "U": 0.094,
+    "slow_motion": {'F': 0.0408, 'M': 0.045, 'C': 0.126, 'E': 0.0284, 'S': 0.0429, 'U': 0.0778},
+    "low_range": {'F': 0.0395, 'M': 0.0446, 'C': 0.126, 'E': 0.0284, 'S': 0.0429, 'U': 0.0778},
+    "asymmetric_shunts": {'F': 0.0405, 'M': 0.0438, 'C': 0.126, 'E': 0.0284, 'S': 0.0429, 'U': 0.0778},
+    "blink_and_mains": {'F': 0.0375, 'M': 0.041, 'C': 0.124, 'E': 0.0275, 'S': 0.042, 'U': 0.0765},
+    "intermittent_link": {'F': 0.0376, 'M': 0.042, 'C': 0.125, 'E': 0.0285, 'S': 0.042, 'U': 0.0765},
+    "broadband_pickup": {'F': 0.039, 'M': 0.0436, 'C': 0.126, 'E': 0.0284, 'S': 0.0429, 'U': 0.0778},
 }
 RECEIVER_TIMEOUT_SEC = 480.0
 MAX_RSS_MIB = 3072.0
@@ -123,12 +116,14 @@ def run_receive_subprocess(npz_dir: Path, timeout_sec: float):
     )
     t0 = time.monotonic()
     peak_kib = 0.0
+    import tempfile
+    errors = tempfile.TemporaryFile()
     proc = subprocess.Popen(
         [sys.executable, str(WORKSPACE / "receive.py"), str(npz_dir)],
         cwd=str(WORKSPACE),
         env=env,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        stdout=subprocess.DEVNULL,
+        stderr=errors,
     )
     timed_out = False
     while True:
@@ -144,7 +139,10 @@ def run_receive_subprocess(npz_dir: Path, timeout_sec: float):
             break
         time.sleep(0.05)
 
-    stdout, stderr = proc.communicate()
+    proc.wait()
+    errors.seek(max(0, errors.tell()-2000))
+    stderr = errors.read()
+    errors.close()
     elapsed = time.monotonic() - t0
     rusage = resource.getrusage(resource.RUSAGE_CHILDREN)
     # On Linux ru_maxrss is in KiB
@@ -155,7 +153,6 @@ def run_receive_subprocess(npz_dir: Path, timeout_sec: float):
         "timed_out": timed_out,
         "elapsed_sec": elapsed,
         "peak_rss_mib": peak_mib,
-        "stdout": stdout.decode("utf-8", errors="replace")[-2000:],
         "stderr": stderr.decode("utf-8", errors="replace")[-2000:],
     }
 
@@ -233,9 +230,11 @@ def score_recording(record, truth, mean, healthy, paths, ref_block: RefDualBlock
     X = truth["X"]
     states = truth["states"]
     N = X.shape[0]
-    F = float(np.mean((1.0 - healthy[states == 0]) ** 2))
-    M = float(np.mean((healthy[states != 0]) ** 2))
-    C = float(np.mean((mean[64 : N - 64] - X[64 : N - 64, :8]) ** 2))
+    warning = float(np.mean((1.0 - healthy[states == 0]) ** 2))
+    miss = float(np.mean((healthy[states != 0]) ** 2))
+    F = 0.75 * warning + 0.25 * miss
+    M = 0.25 * warning + 0.75 * miss
+    C = float(np.mean(np.abs(mean[64 : N - 64] - X[64 : N - 64, :8])))
 
     truth_crop = X[64 : N - 64, :8]
     paths_crop = paths[:, 64 : N - 64, :]
@@ -250,7 +249,7 @@ def score_recording(record, truth, mean, healthy, paths, ref_block: RefDualBlock
     ent64 = ent.to(torch.float64).numpy().reshape(9, W, 8, 5)
     spk64 = spk.to(torch.float64).numpy().reshape(9, W, 4, 8, 128)
     pol64 = pol.to(torch.float64).numpy().reshape(9, W, 4, 8, 104)
-    E = float(np.mean((ent64[1:].mean(axis=0) - ent64[0]) ** 2))
+    E = float(np.mean(np.abs(ent64[1:].mean(axis=0) - ent64[0])))
     S = float(np.mean((spk64[1:].mean(axis=0) - spk64[0]) ** 2))
     U = float(np.mean((pol64[1:].mean(axis=0) - pol64[0]) ** 2))
     return {"F": F, "M": M, "C": C, "E": E, "S": S, "U": U}
@@ -282,11 +281,19 @@ torch.set_num_threads(2)
 meta = json.loads(Path(sys.argv[1]).read_text())
 out = []
 
-def canonical_paths(paths):
-    # Order-invariant sorting for determinism check (paths order has no significance)
-    keys = [tuple(np.round(p.reshape(-1)[:16], 6)) + (float(np.sum(p)),) for p in paths]
-    order = sorted(range(len(paths)), key=lambda i: keys[i])
-    return paths[order]
+def matching_error(a,b):
+    # Minimize the maximum entry error over all bijections.
+    cost = np.abs(a[:,None]-b[None,:]).max(axis=(2,3))
+    best = {0: 0.0}
+    for row in cost:
+        nxt = {}
+        for mask, value in best.items():
+            for j, err in enumerate(row):
+                bit = 1 << j
+                if not (mask & bit):
+                    nxt[mask|bit] = min(nxt.get(mask|bit, np.inf), max(value, err))
+        best = nxt
+    return best[255]
 
 def rec_digest(rec):
     h = hashlib.sha256()
@@ -331,7 +338,7 @@ for item in meta:
             p2 = dec2.propagate(rec2, m2, st2)
             dm = float(np.max(np.abs(mean - m2)))
             dh = float(np.max(np.abs(healthy - h2)))
-            dp = float(np.max(np.abs(canonical_paths(paths) - canonical_paths(p2))))
+            dp = float(matching_error(paths,p2))
             det_ok = (dm <= 1e-10) and (dh <= 1e-10) and (dp <= 1e-10)
             det_msg = f"dm={dm:.2e} dh={dh:.2e} dp={dp:.2e}"
         out.append({"name": name, "ok": True, "det_ok": det_ok, "det_msg": det_msg, "msg": "ok"})
@@ -398,7 +405,7 @@ def main():
     parser.add_argument("--out-dir", required=True)
     args = parser.parse_args()
 
-    torch.set_num_threads(2)
+    torch.set_num_threads(1)
     tmpdir = Path(args.tmpdir)
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -429,7 +436,7 @@ def main():
     for cname, ok, msg in probe_cases:
         record_case("F8_contract_boundary_resource", cname, ok, msg)
 
-    # Families 1-6: 12 scored acquisition regimes x 2 recordings = 24 recordings
+    # Families 1-6: six acquisition regimes
     scored_dir = tmpdir / "scored"
     scored_dir.mkdir(parents=True, exist_ok=True)
     suite = build_scored_suite()
@@ -485,15 +492,7 @@ def main():
                 k: float(np.mean([r[k] for r in recs]))
                 for k in ("F", "M", "C", "E", "S", "U")
             }
-            r_scale = (float(cfg["h"]) / 0.02) ** 0.25
-            ind_caps = {
-                "F": INDIVIDUAL_CAPS["F"],
-                "M": INDIVIDUAL_CAPS["M_base"] * r_scale,
-                "C": INDIVIDUAL_CAPS["C"],
-                "E": INDIVIDUAL_CAPS["E"],
-                "S": INDIVIDUAL_CAPS["S"],
-                "U": INDIVIDUAL_CAPS["U"],
-            }
+            ind_caps = INDIVIDUAL_CAPS[rname]
             checks = {k: (mean_losses[k] <= ind_caps[k]) for k in ("F", "M", "C", "E", "S", "U")}
             regime_passed = all(checks.values())
             failed_keys = [

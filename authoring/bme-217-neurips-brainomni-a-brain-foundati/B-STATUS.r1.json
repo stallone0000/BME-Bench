@@ -1,0 +1,14 @@
+{
+  "status": "needs_a_repair",
+  "task_id": "bme-217-neurips-brainomni-a-brain-foundati",
+  "harbor_oracle_reward": 0.0,
+  "harbor_nop_reward": 0.0,
+  "oracle_verify_sec": 31.534,
+  "total_hidden_cases": 82,
+  "wrong_controls_failed": 5,
+  "independent_oracle_verified": true,
+  "defects": [
+    "ORACLE_SPATIAL_HEAVY_FAULT_BREAKDOWN: solution/spatial.inc fails R04_heavy_block_faults (38% faulted 16-sample blocks, tau in [0.9, 2.0], strictly legal under CONTRACT.md) with rms_z=0.15727 > 0.088 (-78.7%) and rms_h=0.14447 > 0.1005 (-43.7%) due to unweighted L2 initialization on step 0 and hardcoded fault std cap (s/1.2)**2 in solution/spatial.inc:32,57; an independent contract-only block-EM solver achieves R04 rms_z=0.0566 (+35.7%) and pooled rms_z=0.05451 (+20.4%).",
+    "ORACLE_CODEC_WEAKER_THAN_SCALAR_BASELINE: solution/codec.inc allocates global budget without ||L[:, s]||_2^2 weighting (line 24), never reallocates optional bytes across sources (line 37), and restricts quantized levels to nearest-entry self.encode(v) prefixes without field-domain cross-source or temporal-delta optimization. As a result, Harbor oracle achieves only +1.4% headroom on pooled_mae_p (0.16965 <= 0.172) and +1.3% on pooled_mae_d (0.21625 <= 0.219), fails R04_mae_p (0.18763 > 0.182), and loses on pooled_mae_p to a simple scalar L-weighted knapsack baseline (c4b_optrec_lsca_codec: 0.16722 vs 0.16965). An independent field-domain joint RVQ encoder achieves pooled mae_p=0.14649 (+14.8%, worst regime +16.8%), mae_f=0.08312 (+19.3%), and mae_d=0.17927 (+18.1%) while rejecting all 5 wrong controls (0.0)."
+  ]
+}

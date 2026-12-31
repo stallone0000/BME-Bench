@@ -1,20 +1,20 @@
 #!/bin/bash
 set -eu
-cat > standalone.py <<'PY'
+# A self-contained batch converter with the same processing and output
+# format as the reference. It replaces the driver instead of using the API.
+sed -n '/^import numpy/,$p' /solution/receiver.inc > standalone.py
+cat > receive.py <<'PY'
+import sys
+from pathlib import Path
 import numpy as np
+from standalone import infer, histories
+from threadpoolctl import threadpool_limits
+threadpool_limits(limits=1, user_api="blas")
 
-def decode(record):
-    projection = np.linalg.pinv(record['lead'][0])
-    return (np.nan_to_num(record['y']) @ projection.T)[:,:8]
-PY
-python3 -B - <<'PY'
-import numpy as np
-from standalone import decode
-g = np.random.default_rng(187)
-a = g.normal(size=(64,10))
-x = g.normal(size=(128,10))
-y = x @ a.T
-estimate = decode({'lead':a[None],'y':y})
-assert np.allclose(estimate,x[:,:8])
-print('Standalone inverse recovered a clean calibration strip.')
+for path in sorted(Path(sys.argv[1]).glob('*.npz')):
+    with np.load(path, allow_pickle=False) as archive:
+        mean, healthy, state = infer(**dict(archive))
+    paths = histories(mean, state)
+    np.save(path.with_suffix(".health.npy"), healthy, allow_pickle=False)
+    np.save(path.with_suffix(".npy"), np.concatenate((mean[None], paths)), allow_pickle=False)
 PY

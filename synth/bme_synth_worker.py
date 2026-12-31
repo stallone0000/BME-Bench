@@ -419,28 +419,31 @@ def write_status_md(st: dict):
         f"`{k}`: {v.get('used_percent')}% used (rem {v.get('remaining_percent')}%, cap {v.get('max_used_pct', 90)}%)"
         for k, v in sorted(acc_qs.items())
     ) if acc_qs else f"已用 `{q.get('used_percent')}%` (余 `{q.get('remaining_percent')}%`)"
+    sd_tgt = int(ctrl.get("subdomain_target", 10))
+    tgt_total = int(ctrl.get("target_finalized_total", 100))
     lines = [
-        f"# DGX Spark BME-Bench-40 并行合成实时看板 ({utc_now()})",
+        f"# DGX Spark BME-Bench 并行合成实时看板 ({utc_now()})",
         "",
         f"- **状态**: {banner}",
-        f"- **进度**: 已定稿 **`{fin} / {ctrl.get('target_finalized_total')}`** | 在途 **`{inf}`** | 跳过/阻塞 `{blk}` | 失败 `{fld}` | 剩余候选种子 `{rem_seeds}`",
-        f"- **rPPG 进度**: 已定稿 **`{rppg_fin}`** | 在途 **`{rppg_inf}`** (目标 `3–4` 道分散在适配主题)",
+        f"- **进度**: 已定稿 **`{fin} / {tgt_total}`** | 在途 **`{inf}`** | 跳过/阻塞 `{blk}` | 失败 `{fld}` | 剩余候选种子 `{rem_seeds}`",
+        f"- **rPPG 进度**: 已定稿 **`{rppg_fin}`** | 在途 **`{rppg_inf}`** (上限 `{ctrl.get('rppg_target_max', 7)}` 道分散在适配主题)",
         f"- **并发**: 在跑合成 (`A/B/C`) **`{len(ac)}`** | 在跑 Harbor (`preflight` / `gpt-6.2-sol medium`) **`{len(ah)}`**",
         f"- **Codex 账号额度**: {acc_q_summary}",
         f"- **宿主机水位**: `MemAvailable = {mem_gib} GiB`, `DiskFree = {disk_gib} GiB`, `load = {load1:.2f}/{load5:.2f}`",
         f"- **已完成角色计数**: `{st.get('completed_roles', {})}`",
         "",
-        "## 按 10 个 IEEE EMBC 2025 官方主题均衡统计（目标每主题 4 题）",
-        "| Theme | 定稿 | 在途 | 跳过/阻塞 | 队列余量 |",
-        "|---|---:|---:|---:|---:|",
+        f"## 按 10 个 IEEE EMBC 2025 官方主题均衡统计（目标每主题 {sd_tgt} 题，锁步均衡）",
+        "| Theme | 定稿 | 在途 | 暂存可续 | 跳过/阻塞 | 队列余量 |",
+        "|---|---:|---:|---:|---:|---:|",
     ]
     used_s = set(st["used_seed_slugs"])
     for sd in THEMES_10:
         f_s = sum(1 for t in st["tasks"].values() if t["subdomain"] == sd and t["state"] == "FINALIZED")
         i_s = sum(1 for t in st["tasks"].values() if t["subdomain"] == sd and t["state"] not in TERMINAL_STATES)
+        sh_s = sum(1 for t in st["tasks"].values() if t["subdomain"] == sd and t["state"] == "SHELVED_THEME_FULL" and t.get("resume_state"))
         b_s = sum(1 for t in st["tasks"].values() if t["subdomain"] == sd and t["state"] in ("BLOCKED", "FAILED"))
         r_s = sum(1 for s in st["seed_queue"] if s["subdomain"] == sd and s["slug"] not in used_s)
-        lines.append(f"| `{sd}` | {f_s} | {i_s} | {b_s} | {r_s} |")
+        lines.append(f"| `{sd}` | {f_s} | {i_s} | {sh_s} | {b_s} | {r_s} |")
     lines += ["", "## 当前在途与定稿任务明细"]
     for tid, t in sorted(st["tasks"].items()):
         rtag = " [rPPG]" if t.get("is_rppg") else ""
@@ -451,14 +454,84 @@ def write_status_md(st: dict):
     atomic_write(STATUS_MD, "\n".join(lines) + "\n")
 
 
+def unshelve_next_task(st: dict, ctrl: dict, only_backend: str = "") -> tuple[dict, str] | None:
+    """Wake up the highest-priority SHELVED_THEME_FULL task in a deficit-eligible theme before pulling a brand-new seed."""
+    inf = count_in_flight(st)
+    sd_tgt = int(ctrl.get("subdomain_target", 10))
+    max_inf = int(ctrl.get("max_in_flight_tasks", 38))
+    max_lead = int(ctrl.get("max_theme_lead_finalized", 1))
+    max_band = int(ctrl.get("max_theme_inflight_band", 4))
+    if inf >= max_inf:
+        return None
+
+    fin_sd = finalized_counts_by_theme(st)
+    inf_sd = {sd: 0 for sd in THEMES_10}
+    for t in st["tasks"].values():
+        sd = t.get("subdomain", "")
+        if t.get("state") not in TERMINAL_STATES and sd in inf_sd:
+            inf_sd[sd] += 1
+    min_fin = min(fin_sd.values())
+
+    stage_rank = {
+        "PENDING_C_FINAL": 0,
+        "PENDING_SOL_GATE": 1,
+        "PENDING_HARBOR_PREFLIGHT": 2,
+        "PENDING_C": 3,
+        "PENDING_B_REPAIR": 4,
+        "PENDING_B": 5,
+        "PENDING_A_REPAIR": 6,
+        "PENDING_A_HARDEN": 7,
+        "PENDING_B_HARBOR_ADAPT": 8,
+    }
+    cands = []
+    for t in st["tasks"].values():
+        if t.get("state") != "SHELVED_THEME_FULL":
+            continue
+        rs = t.get("resume_state")
+        if not rs:
+            continue
+        sd = t.get("subdomain", "")
+        if fin_sd.get(sd, 0) >= sd_tgt:
+            continue
+        if fin_sd.get(sd, 0) > min_fin + max_lead:
+            continue
+        if (fin_sd.get(sd, 0) + inf_sd.get(sd, 0)) >= min(sd_tgt + 2, min_fin + max_band):
+            continue
+        if only_backend == "agy":
+            if not rs.startswith(("PENDING_B", "PENDING_C")):
+                continue
+        elif only_backend == "codex":
+            if not rs.startswith("PENDING_A"):
+                continue
+        cands.append((
+            fin_sd[sd] + inf_sd[sd],
+            fin_sd[sd],
+            stage_rank.get(rs, 9),
+            t.get("created_utc", ""),
+            t,
+            rs,
+        ))
+    if not cands:
+        return None
+    cands.sort(key=lambda x: (x[0], x[1], x[2], x[3]))
+    _, _, _, _, chosen, rs = cands[0]
+    chosen["state"] = rs
+    chosen.pop("resume_state", None)
+    chosen["updated_utc"] = utc_now()
+    append_progress(f"unshelve {chosen['task_id']} [{chosen['stack']}/{chosen['subdomain']}] -> {rs}")
+    return chosen, rs
+
+
 def allocate_next_seed(st: dict, ctrl: dict) -> dict | None:
     fin = count_finalized(st)
     inf = count_in_flight(st)
-    tgt = int(ctrl.get("target_finalized_total", 40))
-    sd_tgt = int(ctrl.get("subdomain_target", 4))
-    max_inf = int(ctrl.get("max_in_flight_tasks", 30))
-    rppg_min = int(ctrl.get("rppg_target_min", 3))
-    rppg_max = int(ctrl.get("rppg_target_max", 4))
+    tgt = int(ctrl.get("target_finalized_total", 100))
+    sd_tgt = int(ctrl.get("subdomain_target", 10))
+    max_inf = int(ctrl.get("max_in_flight_tasks", 38))
+    max_lead = int(ctrl.get("max_theme_lead_finalized", 1))
+    max_band = int(ctrl.get("max_theme_inflight_band", 4))
+    rppg_min = int(ctrl.get("rppg_target_min", 4))
+    rppg_max = int(ctrl.get("rppg_target_max", 7))
 
     if is_target_complete(st, ctrl):
         st["target_complete"] = True
@@ -491,12 +564,22 @@ def allocate_next_seed(st: dict, ctrl: dict) -> dict | None:
                 rppg_inf += 1
                 rppg_themes_active.add(sd)
 
-    # STRICT 10-theme deficit-first cap: never over-allocate a theme that already has fin + inf >= sd_tgt + 1
-    eligible_themes = {sd for sd in THEMES_10 if fin_sd[sd] < sd_tgt and (fin_sd[sd] + inf_sd[sd]) < sd_tgt + 2}
+    min_fin = min(fin_sd.values())
+    shelved_themes = {
+        t.get("subdomain", "")
+        for t in st["tasks"].values()
+        if t.get("state") == "SHELVED_THEME_FULL" and t.get("resume_state")
+    }
+    # STRICT 10-theme lockstep deficit-first cap: keep all 10 themes rising together,
+    # and prefer waking shelved half-finished tasks in a theme before pulling fresh seeds!
+    eligible_themes = {
+        sd for sd in THEMES_10
+        if sd not in shelved_themes
+        and fin_sd[sd] < sd_tgt
+        and fin_sd[sd] <= min_fin + max_lead
+        and (fin_sd[sd] + inf_sd[sd]) < min(sd_tgt + 2, min_fin + max_band)
+    }
     pool = [s for s in unused if s["subdomain"] in eligible_themes]
-    if not pool:
-        under_fin = {sd for sd in THEMES_10 if fin_sd[sd] < sd_tgt}
-        pool = [s for s in unused if s["subdomain"] in under_fin]
     if not pool:
         return None
 
@@ -579,7 +662,7 @@ def count_host_gpu_containers() -> int:
         return 0
 
 
-def pick_codex_job(st: dict, ctrl: dict) -> tuple[dict, str] | None:
+def pick_codex_job(st: dict, ctrl: dict, only_backend: str = "") -> tuple[dict, str] | None:
     codex_states = (
         "PENDING_C_FINAL",
         "PENDING_C",
@@ -592,8 +675,10 @@ def pick_codex_job(st: dict, ctrl: dict) -> tuple[dict, str] | None:
     )
     ac = st["active_codex"]
     only_ids = set(ctrl.get("only_task_ids") or [])
-    sd_tgt = int(ctrl.get("subdomain_target", 4))
+    sd_tgt = int(ctrl.get("subdomain_target", 10))
+    max_lead = int(ctrl.get("max_theme_lead_finalized", 1))
     fin_sd = finalized_counts_by_theme(st)
+    min_fin = min(fin_sd.values())
     cands = []
     for t in st["tasks"].values():
         if t["state"] not in codex_states or t["task_id"] in ac:
@@ -601,21 +686,44 @@ def pick_codex_job(st: dict, ctrl: dict) -> tuple[dict, str] | None:
         if only_ids and t["task_id"] not in only_ids:
             continue
         if (not only_ids) and fin_sd.get(t.get("subdomain", ""), 0) >= sd_tgt:
+            t["resume_state"] = t["state"]
             t["state"] = "SHELVED_THEME_FULL"
             t["updated_utc"] = utc_now()
+            continue
+        mcfg = model_config_for_state(ctrl, t["state"])
+        job_backend = mcfg.get("backend", "codex")
+        if only_backend and job_backend != only_backend:
+            continue
+        # Lockstep throttle: defer new Role A work for a theme already >= 2 ahead of the lagging theme
+        if (not only_ids) and t["state"].startswith("PENDING_A") and fin_sd.get(t.get("subdomain", ""), 0) >= min_fin + max_lead + 1:
             continue
         cands.append(t)
     if cands:
         prio = {s: i for i, s in enumerate(codex_states)}
-        cands.sort(key=lambda t: (prio[t["state"]], t["created_utc"]))
+        cands.sort(key=lambda t: (
+            0 if t["state"] == "PENDING_C_FINAL" else 1,
+            fin_sd.get(t.get("subdomain", ""), 0),
+            prio[t["state"]],
+            t["created_utc"],
+        ))
         return cands[0], cands[0]["state"]
     if only_ids or not ctrl.get("allow_new_tasks", True):
+        return None
+    # First try waking up an eligible SHELVED_THEME_FULL task matching this shard's backend
+    woke = unshelve_next_task(st, ctrl, only_backend=only_backend)
+    if woke is not None:
+        wt, wrs = woke
+        if wrs in codex_states:
+            return wt, wrs
+        # If it woke into a Harbor state (PREFLIGHT/SOL_GATE), let harbor shards pick it up and try next loop
+        return None
+    if only_backend == "agy":
         return None
     new_t = allocate_next_seed(st, ctrl)
     return (new_t, "PENDING_A_NEW") if new_t is not None else None
 
 
-def pick_harbor_job(st: dict, ctrl: dict, self_used_pct: float | None = None, self_max_used_pct: float | None = None) -> tuple[dict, str, int] | None:
+def pick_harbor_job(st: dict, ctrl: dict, self_used_pct: float | None = None, self_max_used_pct: float | None = None, only_mode: str = "") -> tuple[dict, str, int] | None:
     ah = st["active_harbor"]
     only_ids = set(ctrl.get("only_task_ids") or [])
     max_gpu_h = int(ctrl.get("max_concurrent_gpu_harbor", 2))
@@ -623,7 +731,9 @@ def pick_harbor_job(st: dict, ctrl: dict, self_used_pct: float | None = None, se
     cur_gpu_h = sum(1 for v in ah.values() if v.get("needs_gpu"))
     host_gpu = count_host_gpu_containers() if max_host_gpu > 0 else 0
     self_quota_only = os.environ.get("SHARD_SELF_QUOTA_ONLY") == "1"
-    if self_quota_only:
+    if only_mode == "preflight":
+        allow_sol_gate = False
+    elif self_quota_only:
         codex_used = float(self_used_pct if self_used_pct is not None else 0.0)
         codex_gate_cap = float(self_max_used_pct if self_max_used_pct is not None else 90.0)
         allow_sol_gate = codex_used < codex_gate_cap
@@ -634,7 +744,7 @@ def pick_harbor_job(st: dict, ctrl: dict, self_used_pct: float | None = None, se
         allow_sol_gate = (not st.get("quota_exhausted")) and (codex_used < codex_gate_cap)
 
     cands = []
-    sd_tgt = int(ctrl.get("subdomain_target", 4))
+    sd_tgt = int(ctrl.get("subdomain_target", 10))
     fin_sd = finalized_counts_by_theme(st)
     for t in st["tasks"].values():
         tid = t["task_id"]
@@ -642,15 +752,16 @@ def pick_harbor_job(st: dict, ctrl: dict, self_used_pct: float | None = None, se
             continue
         if (not only_ids) and t["state"] in ("PENDING_HARBOR_PREFLIGHT", "PENDING_SOL_GATE") and fin_sd.get(t.get("subdomain", ""), 0) >= sd_tgt:
             if not any(k.startswith(f"{tid}#") for k in ah):
+                t["resume_state"] = t["state"]
                 t["state"] = "SHELVED_THEME_FULL"
                 t["updated_utc"] = utc_now()
             continue
         if t.get("needs_gpu") and (cur_gpu_h >= max_gpu_h or (max_host_gpu > 0 and host_gpu >= max_host_gpu)):
             continue
-        if t["state"] == "PENDING_HARBOR_PREFLIGHT":
+        if t["state"] == "PENDING_HARBOR_PREFLIGHT" and only_mode in ("", "preflight"):
             if not any(k.startswith(f"{tid}#preflight#") for k in ah):
-                cands.append((0, t["created_utc"], t, "preflight", 0))
-        elif t["state"] == "PENDING_SOL_GATE":
+                cands.append((0, fin_sd.get(t.get("subdomain", ""), 0), t["created_utc"], t, "preflight", 0))
+        elif t["state"] == "PENDING_SOL_GATE" and only_mode in ("", "sol62m"):
             if not allow_sol_gate:
                 continue
             rnd = t["round"]
@@ -658,11 +769,11 @@ def pick_harbor_job(st: dict, ctrl: dict, self_used_pct: float | None = None, se
             running_for_t = sum(1 for k in ah if k.startswith(f"{tid}#sol62m#r{rnd}#"))
             used_cnt = sum(1 for x in t["gate_results"] if x.get("round") == rnd and not x.get("invalidated_by_c_final")) + running_for_t
             if len(done_valid) + running_for_t < 1 and used_cnt < 3:
-                cands.append((1, t["created_utc"], t, "sol62m", used_cnt + 1))
+                cands.append((1, fin_sd.get(t.get("subdomain", ""), 0), t["created_utc"], t, "sol62m", used_cnt + 1))
     if not cands:
         return None
-    cands.sort(key=lambda x: (x[0], x[1]))
-    _, _, t, mode, idx = cands[0]
+    cands.sort(key=lambda x: (x[0], x[1], x[2]))
+    _, _, _, t, mode, idx = cands[0]
     return t, mode, idx
 
 
@@ -1058,9 +1169,10 @@ def codex_worker_task(shard: str, task_snapshot: dict, prev_state: str):
                 }
                 append_jsonl(FINALIZED_JSONL, fin_row)
                 append_jsonl(GATE_LEDGER_JSONL, {"event": "finalized", **fin_row})
-                append_progress(f"FINALIZED {tid} [{sk}/{sd}] r={t['round']} score={fin_row['score']} ({count_finalized(st)}/40)")
+                cur_ctrl = read_control()
+                append_progress(f"FINALIZED {tid} [{sk}/{sd}] r={t['round']} score={fin_row['score']} ({count_finalized(st)}/{cur_ctrl.get('target_finalized_total', 100)})")
                 log(shard, "task_finalized", task_id=tid, stack=sk, subdomain=sd, total_finalized=count_finalized(st))
-                if is_target_complete(st, read_control()):
+                if is_target_complete(st, cur_ctrl):
                     st["target_complete"] = True
 
         append_jsonl(ROLE_AUDIT_JSONL, {
@@ -1203,8 +1315,11 @@ def main():
     self_quota_only = os.environ.get("SHARD_SELF_QUOTA_ONLY") == "1"
     self_account_tag = os.environ.get("SHARD_ACCOUNT_TAG") or os.environ.get("USER", "acct")
     self_max_used_pct = float(os.environ.get("SHARD_MAX_USED_PCT") or "90.0")
+    only_backend = os.environ.get("SHARD_ONLY_BACKEND", "").strip().lower()
+    only_harbor_mode = os.environ.get("SHARD_ONLY_HARBOR_MODE", "").strip().lower()
+    no_codex_shard = (only_backend == "agy") or (args.kind == "harbor" and only_harbor_mode == "preflight")
 
-    log(args.shard, "bme_shard_started", kind=args.kind, workers=args.workers, pid=my_pid, account=self_account_tag, cap=self_max_used_pct)
+    log(args.shard, "bme_shard_started", kind=args.kind, workers=args.workers, pid=my_pid, account=self_account_tag, cap=self_max_used_pct, only_backend=only_backend, only_harbor_mode=only_harbor_mode)
 
     try:
         while not STOP_EVENT.is_set():
@@ -1218,14 +1333,14 @@ def main():
             now = time.monotonic()
             new_quota = None
             cur_self_used = float(self_last_quota.get("used_percent")) if self_last_quota.get("used_percent") is not None else None
-            if last_quota_poll == 0.0 or now - last_quota_poll > 60.0:
+            if (not no_codex_shard) and (last_quota_poll == 0.0 or now - last_quota_poll > 60.0):
                 new_quota = read_live_quota_api()
                 if new_quota and new_quota.get("used_percent") is not None:
                     self_last_quota = new_quota
                     cur_self_used = float(new_quota["used_percent"])
                 last_quota_poll = now
 
-            self_cap_reached = self_quota_only and (cur_self_used is not None) and (cur_self_used >= self_max_used_pct)
+            self_cap_reached = (not no_codex_shard) and self_quota_only and (cur_self_used is not None) and (cur_self_used >= self_max_used_pct)
 
             mem_gib = read_mem_available_gib()
             disk_gib = read_disk_free_gib()
@@ -1242,7 +1357,7 @@ def main():
 
             launched = False
             with locked_state() as st:
-                if new_quota and new_quota.get("used_percent") is not None:
+                if (not no_codex_shard) and new_quota and new_quota.get("used_percent") is not None:
                     st.setdefault("account_quotas", {})[self_account_tag] = {
                         **new_quota,
                         "max_used_pct": self_max_used_pct,
@@ -1253,14 +1368,14 @@ def main():
                         if new_quota["used_percent"] >= float(ctrl.get("quota_stop_percent", 90.0)):
                             st["quota_exhausted"] = True
 
-                stop_this_shard = st.get("target_complete") or (self_cap_reached if self_quota_only else st.get("quota_exhausted"))
+                stop_this_shard = st.get("target_complete") or (False if no_codex_shard else (self_cap_reached if self_quota_only else st.get("quota_exhausted")))
                 if stop_this_shard and not (args.kind == "harbor" and any(t.get("state") == "PENDING_HARBOR_PREFLIGHT" for t in st["tasks"].values())):
                     if not in_flight_futs:
                         log(args.shard, "shard_clean_exit", account=self_account_tag, self_used=cur_self_used, target_complete=st.get("target_complete"))
                         break
                 elif host_ok and time.time() >= st.get("backoff_until_epoch", 0.0) and len(in_flight_futs) < max_w:
                     if args.kind == "codex" and not self_cap_reached:
-                        pick = pick_codex_job(st, ctrl)
+                        pick = pick_codex_job(st, ctrl, only_backend=only_backend)
                         if pick is not None:
                             t, prev_st = pick
                             tid = t["task_id"]
@@ -1279,7 +1394,7 @@ def main():
                             in_flight_futs.add(pool.submit(codex_worker_task, args.shard, snap, prev_st))
                             launched = True
                     elif args.kind == "harbor":
-                        pick = pick_harbor_job(st, ctrl, self_used_pct=cur_self_used, self_max_used_pct=self_max_used_pct)
+                        pick = pick_harbor_job(st, ctrl, self_used_pct=cur_self_used, self_max_used_pct=self_max_used_pct, only_mode=only_harbor_mode)
                         if pick is not None:
                             t, mode, idx = pick
                             tid = t["task_id"]

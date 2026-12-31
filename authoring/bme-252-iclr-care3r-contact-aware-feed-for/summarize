@@ -1,0 +1,10 @@
+source vars
+PYTHONPATH="$P" $py - <<'PY'
+from grade import POOL,WORST
+import numpy as np
+from pathlib import Path
+for f in sorted(Path('runs').glob('*.log')):
+ rows=np.array([list(map(float,k.split()[2:])) for k in f.read_text().splitlines() if k.startswith('regime ')])
+ if not len(rows): continue
+ print(f,len(rows),np.round(100*(1-rows.mean(0)/POOL),2),np.round(100*(1-rows.max(0)/WORST),2), (rows>WORST).sum(1))
+PY

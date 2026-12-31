@@ -1,0 +1,68 @@
+def partition(features, penalty):
+    """Segment noisy local affine coefficients with a cost per jump."""
+    n = len(features)
+    sums = np.vstack([np.zeros(features.shape[1]), features.cumsum(0)])
+    i,j = np.triu_indices(n+1,8)
+    score = np.full((n+1,n+1),np.inf)
+    score[j,i] = penalty - ((sums[j]-sums[i])**2).sum(1)/(j-i)
+    total = np.full(n+1,np.inf)
+    total[0] = 0.
+    back = np.zeros(n+1,int)
+    for end in range(8,n+1):
+        cost = total+score[end]
+        back[end] = cost.argmin()
+        total[end] = cost[back[end]]
+    ends = [n]
+    while ends[-1]:
+        ends.append(back[ends[-1]])
+    return np.array(ends[::-1])
+
+
+def pool(x,edges):
+    return np.repeat(np.add.reduceat(x,edges[:-1],axis=0),np.diff(edges),axis=0)
+
+
+def relative(x,y,valid,edges=None,init=None):
+    # Normalize the intercept to the scale of a detector coordinate.
+    X = np.concatenate([x,np.full_like(x[:,:,:1],6)],2)
+    w = valid
+    eye = np.eye(4,3)
+    for i in range(4 if edges is None else 2):
+        if init is not None:
+            r2 = ((y-X@init)**2).sum(-1,keepdims=True)
+            w = valid/(1+(r2/(3.2 if edges is None else 1.9))**2)
+        h = X.transpose(0,2,1)*w.transpose(0,2,1)
+        lhs,rhs = h@X,h@y
+        if edges is not None:
+            lhs,rhs = pool(lhs,edges),pool(rhs,edges)
+        init = np.linalg.solve(lhs+8*np.eye(4),rhs+8*eye)
+    return init
+
+
+def stretch(model,measured,wt,edges=None):
+    m = model.transpose(0,2,1)*wt.transpose(0,2,1)
+    h,y = m@model, m@measured
+    if edges is not None:
+        h,y = pool(h,edges),pool(y,edges)
+    g = np.linalg.solve(h+20*np.eye(3),y+20*np.eye(3))
+    l,q = np.linalg.eigh(.5*(g+g.transpose(0,2,1)))
+    return (q*l.clip(.8,1.2)[:,None])@q.transpose(0,2,1)
+
+
+def initialize(ref,y0,yt,valid):
+    d = (y0*valid).sum(1,keepdims=True)/valid.sum(1,keepdims=True)
+    M = relative(y0-d,yt-d,valid)
+    edges = partition(M.reshape(len(d),-1),.10)
+    M = relative(y0-d,yt-d,valid,edges,M)
+    # Allow missing subunits when locating the optical center.
+    X = np.broadcast_to(ref,y0.shape)
+    w = valid
+    for _ in range(4):
+        R,d = pose(X,y0,w)
+        w = valid/(1+(((y0-X@R-d)**2).sum(-1,keepdims=True)/24)**2)
+    M = relative(y0-d,yt-d,valid,edges,M)
+    single = stretch(X@R,y0-d,w)
+    blocks = partition(single.reshape(len(d),-1),.063)
+    return R,d,edges,M,blocks,stretch(X@R,y0-d,w,blocks)
+
+

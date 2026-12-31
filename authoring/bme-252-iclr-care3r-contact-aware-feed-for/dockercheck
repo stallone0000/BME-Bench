@@ -1,0 +1,19 @@
+#!/bin/bash
+set -eu
+source vars
+tag=bmebench-a-bme-252-iclr-care3r-contact-aware-feed-for:dev
+mode=$1
+testdir=${2:-$P}
+if [ "$mode" = build ]; then
+  docker build --network=none -t "$tag" "$E"
+  exit
+fi
+sol=$S
+if [ "$mode" != oracle ]; then sol="$PWD/a-controls/$mode"; fi
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "sql-252-$mode-$$" --memory=3g --memory-swap=3g --network none -v "$testdir:/tests:ro" -v "$sol:/solution:ro" "$tag" bash -ec '
+python3 smoke.py
+bash /solution/solve.sh
+python3 smoke.py
+bash /tests/test.sh
+echo reward $(cat /logs/verifier/reward.txt)
+echo peak $(cat /sys/fs/cgroup/memory.peak)'

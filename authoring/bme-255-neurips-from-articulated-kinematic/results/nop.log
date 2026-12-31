@@ -1,0 +1,21 @@
+Traceback (most recent call last):
+  File "<string>", line 12, in <module>
+  File "/workspace/action_utils.py", line 259, in reconstruct
+    raise NotImplementedError
+NotImplementedError
+Traceback (most recent call last):
+  File "/tests/verify.py", line 72, in <module>
+    sys.exit(0 if check() else 1)
+                  ^^^^^^^
+  File "/tests/verify.py", line 61, in check
+    output = subprocess.run([sys.executable,'-IB','-c',runner,str(len(jobs))],
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/usr/bin/python3', '-IB', '-c', "\nimport sys, numpy as np\nsys.path.insert(0,'/workspace')\nfrom action_utils import reconstruct\nout = sys.stdout.buffer\nsys.stdout = sys.stderr\nfor _ in range(int(sys.argv[1])):\n    t,f,b,s = np.frombuffer(sys.stdin.buffer.read(32),'<f8')\n    t = int(t)\n    def take(shape):\n        return np.frombuffer(sys.stdin.buffer.read(8*np.prod(shape)),'<f8').reshape(shape).copy()\n    x = reconstruct(take((t,2,9,2)),take((t+6,9)),float(f),float(b),float(s))\n    assert isinstance(x,np.ndarray) and x.dtype==np.float64 and x.shape==(t,9)\n    out.write(x.tobytes())\n", '576']' returned non-zero exit status 1.
+
+real	0m4.723s
+user	0m1.335s
+sys	0m0.268s
+0.0
+124076032

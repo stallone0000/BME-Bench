@@ -1,124 +1,141 @@
+"""Regenerate the private acceptance report from frozen Docker jobs."""
 from pathlib import Path
-import json
-from statistics import mean
-import re
-import ast
+import json, ast, math, subprocess
 
-root=Path(__file__).resolve().parent
-seed=json.loads((root/'seed_spec.json').read_text())
-task=root.parent.parent/'tasks'/root.name
-assert root.name==seed['task_id']
-names='WDSBZ'
-source=ast.parse((task/'tests/verify.py').read_text())
-constants={obj.targets[0].id:ast.literal_eval(obj.value) for obj in source.body if isinstance(obj,ast.Assign) and obj.targets[0].id in ['AVG','LOW','HIGH','TIGHT']}
-avg=constants['AVG']
-low=constants['LOW']
-high=constants['HIGH']
-tight=constants['TIGHT']
-def caps(i):
-    return low if i in tight else high
-def load(name,expected):
-    s=(root/(name+'.log')).read_text()
-    assert s.strip().endswith('reward '+expected),name
-    if 'summary ' not in s:
-        assert 'encoder mismatch' in s
-        return None
-    samples=[json.loads(x.split(' ',2)[2]) for x in s.splitlines() if x.startswith('case ')]
-    summary=json.loads(re.search('summary (.+)',s)[1])
-    assert len(samples)==10 and all(abs(mean(v)-a)<1e-12 for v,a in zip(zip(*samples),summary['mean']))
-    duration=float(re.search('seconds (.+)',s)[1])
-    peak=int(re.search('memory.peak (.+)',s)[1])
-    assert peak<=3*1024**3
-    return samples,summary['mean'],duration,peak
-def misses(a,b):
-    return ''.join(k for k,x,y in zip(names,a,b) if x>y)
-def fmt(row):
-    return ' / '.join(f'{x:.6f}' for x in row)
-def head(actual,limit):
-    percent=100*(1-actual/limit)
-    assert 15<=percent<=24,(actual,limit,percent)
-    return f'{percent:.2f}%'
-out=[]
-def add(line=''):
-    out.append(line)
-add("""# Round 0 engineering report
+here=Path(__file__).resolve().parent
+task=here.parent.parent/'tasks'/here.name
+root=here/'r1/final'
+names=['dev','validation','r0_winner','strong_competent_baseline','decoupled_or_static','standalone_bypass','nop']
+axes='WVDSBZ'
+literals=(task/'tests/run_verifier.py').read_text()
+limits=ast.literal_eval(literals.split('LIMITS = ')[1].split('CONFORMANCE_TOL')[0])
+table=(task/'environment/CONTRACT.md').read_text().split('| Pooled |')[1].strip().splitlines()
+assert limits==[list(map(float,line.rstrip('|').split('|')[-6:])) for line in table]
+for path,base in [('task',task),('controls',here)]:
+    subprocess.run(['sha256sum','--quiet','-c',root/(path+'.sha256')],cwd=base,check=True)
+for p in (task/'tests').iterdir():
+    text=p.read_text().replace('COHORT = 167827','COHORT = 582021973')
+    assert text==(root/'validation/tests'/p.name).read_text()
+assert 'source replay byte comparison passed' in (root/'audit.log').read_text()
+results={}
+rewards={}
+for name in names:
+    path=root/name
+    r=results[name]=json.loads((path/'results.json').read_text())
+    rewards[name]=float((path/'reward.txt').read_text())
+    assert rewards[name]==float(name in names[:2])
+    assert 'fatal_error' not in r and r['families']['regimes']['total']==5
+    assert not any('error' in c['detail'] for c in r['cases'])
+    assert (path/'run.log').read_text().startswith('Interface OK')
+    if name in ('dev','validation','standalone_bypass'):
+        assert r['families']['regimes']['fail']==r['families']['aggregate_sla']['fail']==0
+    if name in ('r0_winner','strong_competent_baseline','decoupled_or_static'):
+        for fam in ['anti_bypass_and_hard_invariants','firmware_conformance','boundary_and_resource_budget']:
+            assert r['families'][fam]['fail']==0,(name,fam)
+        assert r['families']['regimes']['fail']>=4
+    if name=='standalone_bypass':
+        assert r['families']['anti_bypass_and_hard_invariants']['pass']==0
 
-## Scope and fit
+def records(r):
+    return [c for c in r['cases'] if c['family']=='regimes']
 
-This is a CPU-only masked EEG restoration task inside the supplied PyTorch implementation. The published evaluation of learned downstream representations would require external data and extensive pretraining. The central signal and representation operators run from fixed calibration on the shared ARM64 base. No external weights, network or GPU are required. The phantom and compressed backup extend the research setting to archive recovery. They do not validate a medical device or reproduce the reported clinical accuracies. See PROVENANCE.md for evidence and the license caveat.
+def same_numbers(a,b):
+    return all(a[k]==b[k] for k in axes)
+for k,values in results['dev']['metrics'].items():
+    assert same_numbers(values,results['standalone_bypass']['metrics'][k])
+old=json.loads((here/'r1/dev/results.json').read_text())['metrics']
+extra=json.loads((here/'r1/extra-alpha-dev/results.json').read_text())['metrics']
+for k,v in results['dev']['metrics'].items():
+    if not k[0].isdigit(): continue
+    if k.startswith('0') and int(k[-1])>=5:
+        ref=extra[k[:-1]+str(int(k[-1])-5)]
+    else:
+        ref=old[k]
+    assert same_numbers(v,ref)
+durations={n:results[n]['runtime_sec'] for n in names}
+seconds=max(durations[n] for n in names[:2])
+assert 4*seconds<1480
+margins={}
+regime_names=[c['name'] for c in records(results['dev'])]
+for n in names[:2]:
+    data=results[n]['metrics']
+    for i,name in enumerate(regime_names):
+        samples=[v for key,v in data.items() if key.startswith(str(i)+'_')]
+        assert len(samples)==(10 if i==0 else 5)
+        for k in axes:
+            assert math.isclose(sum(v[k] for v in samples)/len(samples),data[name][k],abs_tol=1e-14)
+    for k in axes:
+        assert math.isclose(sum(data[g][k] for g in regime_names)/5,data['pooled'][k],abs_tol=1e-14)
+    margins[n]={g:{k:100*(1-data[g][k]/l) for k,l in zip(axes,lim)}
+                for g,lim in zip(['pooled']+regime_names,limits)}
+    assert all(15<=v<=24 for v in margins[n]['pooled'].values())
+    assert all(15<=v<=24 for v in margins[n].values() for v in v.values()),margins[n]
+    assert next(c for c in results[n]['cases'] if c['name']=='repeatable')['detail']==dict(restored_rel_diff=0,telemetry_rel_diff=0)
+report=['''# Round 1 engineering report
 
-The 19 electrodes form five anatomical regions in the original pretraining topology. Each ten-second case mixes 32 oriented dipoles in an idealized homogeneous conductor. The spatial gain is proportional to the projection of source orientation on the displacement divided by cubed distance. It is centered and normalized by column. Source spectra, burst envelopes, common average reference and pre-reference ADC noise yield correlated data with time-varying power. The backup transmits 16 of 200 final coefficients per channel-second. It has Gaussian noise plus rare gross errors. Masks persist across patches and disproportionately affect one part of the montage. The independent run changes every draw of source innovations, ADC noise, packet noise and impulse locations and amplitudes while holding the ten calibrated instruments and lead-loss schedules fixed. Calibration pilots used seeds 9462 and 357921. After setting limits we used 78145093 for independent testing.
+## Result and scope
 
-| Regime | Focus | Hz | Dropout bias | Missing per second |
-|---|---|---:|---|---:|
-| 0 | O1 | 10 | posterior | 11 |
-| 1 | C3 | 21 | left | 12 |
-| 2 | Fz | 3 | anterior | 11 |
-| 3 | Cz | 13 | bilateral lateral | 12 |
-| 4 | T4 | 7 | right | 12 |
-| 5 | F7 | 31 | anterior | 12 |
-| 6 | Pz | 6 | posterior | 12 |
-| 7 | T3 | 16 | left | 13 |
-| 8 | O2 | 2 | right | 12 |
-| 9 | C4 | 39 | bilateral lateral | 12 |
+The archived winner loses on reconstruction quality in all five regimes. It still passes the firmware probes and hard checks. The same entry point takes the same arguments. The changed measurement model removes the assumption that surviving samples are in the correct units and at the correct time. The oracle and controls run on the CPU-only ARM64 neuro-signal image with no model or data downloads.
 
-## Critical execution path
+The task uses the upstream 19-electrode cap, temporal and spectral patch embedding, temporal and anatomical convolution banks, cyclic regional mask, inter-window attention and projection. The starter matches the archived recorder byte for byte. See PROVENANCE.md for the verified source revision, extraction map and redistribution caveat. The signal phantom and fault model are benchmark extensions. This exercise makes no clinical performance claim.
 
-The extraction retains the convolutional and spectral embedding, depthwise position encoding, multi-resolution temporal and spatial banks, cyclic regional representative mask, pooled regional descriptor, both grouped attention operators, feedforward residuals and projection. Recovery needs the actual nonlinear measurement. The archive side builds it from the pristine module with separate indexing logic in tests/reference.py, including unpadded time groups. The worker only receives measurements and conformance probes. The verifier checks forward and input-adjoint responses for four clip lengths, requires module calls during every recovery and independently regenerates the complete output packet. Clean waveform and backup targets remain in the verifier process. Tests run under the ordinary Harbor trust model, without an adversarial OS security boundary.
+## Why the reconstruction is coupled
 
-The reference fixes ordering of masks and outputs, temporal plane layout and invalid padding keys. It computes the conditional mean in the innovation domain with a matrix-free conjugate gradient solve and the visible common-average noise precision. The second stage uses the conditional covariance as an inverse-Hessian initialization inside a limited-memory quasi-Newton method, retaining dual innovations and primal displacements. Its robust objective uses derivatives through the two full encoder blocks. Every update is confined to the zero-sum missing-lead subspace. Direct selection preserves measured samples exactly. Dynamic detail, spectral magnitudes and bipolar contrasts penalize smooth interpolation. Overfitting the corrupted projection compromises the intact backup and waveform measurements.
+The two circular buffers can start at different samples. Gain registers can persist or refresh independently. A common average constraint applies to all leads at the same physical instant. Copying the surviving archive literally can therefore force a large and incorrect common component into the gaps. The backup brings phase information but has an unknown scale per second, separate offsets in each feature, and sporadic gross errors. Calibrating it against a poor completion can absorb true neural activity into the inferred offsets.
 
-## Oracle measurements
+The private reference ranks timing hypotheses with a cosine-domain Gaussian marginal and a log gain Jacobian. It evaluates close candidates with whole-cap firmware in temporal context. A Schur complement then couples continuous gain changes to source innovations and sensor contrasts under common average referencing. The robust packet fit profiles the affine nuisance parameters while differentiating through the repaired instrument. The final result respects the measured trace subspace, amplitude bounds and instantaneous reference. These inference choices stay private.
 
-Harbor 0.28.0 accepted Task.is_valid_dir and Task construction. Manual runs used the required dev tag and the private run wrapper with two CPU quota, all four two-thread environment settings, no network, no GPU and 3 GiB memory and swap total. Internal PyTorch intra-op concurrency is one for predictable operation under contention. Only the public smoke fixture changed between the first and second measured runs, to ensure a gap at each time in its two-second example. The graded code and data are identical between repeats. The 600 s timeout is a guard. No timing rankings are used.
+W targets missing waveforms. V charges for damaging synchronized surviving traces. D targets high-frequency detail and S targets 8–30 Hz amplitude even when phase is ambiguous. B penalizes spatial errors on longitudinal contrasts. Z checks the clean nonlinear representation. Pursuing a packet fit without accounting for impulses or offsets can distort the trace and the bipolar montage. Excessive regularization suppresses band activity and changes the derivative energy. The six pooled ceilings are each tighter than the corresponding average of the five regime ceilings.
 
-| Suite and run | Reward | Verify seconds | Timeout factor | Peak cgroup MiB |
-|---|---:|---:|---:|---:|""")
-dev,unseen=[load(k+'.1','1.0') for k in ['dev','unseen']]
-for suite,first in zip(['dev','unseen'],[dev,unseen]):
-    second=load(suite+'.2','1.0')
-    assert first[:2]==second[:2]
-    for run,(_,_,duration,peak) in enumerate([first,second],1):
-        assert duration<120 and duration*4<600
-        add(f'| {suite} {run} | 1.0 | {duration:.3f} | {600/duration:.2f}× | {peak/2**20:.2f} |')
-add("""
-An independent NumPy test recomputed the five metrics using label-based chains and an explicit complex Fourier matrix (a-controls/metric_check.py). All values agreed at relative tolerance 1e-11. Each repeated suite produced identical per-recording metrics. Headroom is 100 × (limit − error) / limit. W, S and B are normalized energy errors. D and Z are relative RMS errors. A and B below denote cap groups {0,2,3,6,8} and {1,4,5,7,9} for ceilings that differ between groups. Maxima use every applicable case.
+## Verification
 
-| Axis | Scope | Limit | Dev | Margin | Unseen | Margin |
-|---|---|---:|---:|---:|---:|---:|""")
-for j,k in enumerate(names):
-    for key,limit,idx in [('mean',avg[j],None)]+([('max A',low[j],tight),('max B',high[j],set(range(10))-tight)] if low[j]!=high[j] else [('max',high[j],range(10))]):
-        values=[max(suite[0][i][j] for i in idx) if idx is not None else suite[1][j] for suite in [dev,unseen]]
-        add(f'| {k} | {key} | {limit:.4f} | '+ ' | '.join(f'{x:.6f} | {head(x,limit)}' for x in values)+' |')
-add("""
-All four runs passed the four forward and adjoint checks at relative tolerance 3e-5 with exact zero masked derivatives. All ten recordings per run passed shape, float32, finite values, call-path coverage, exact visible data, absolute amplitude ≤ 1, absolute reference drift ≤ 1e-6 and packet agreement ≤ 3e-5. These are hard invariants with no percentage slack target. Per-recording rows and resource counters are retained in the matching private log files.
+The previous B report was read before editing. The hidden verifier retains the independent firmware path and reference derivative probes, monitors calls on the actual module identities, and now checks the common pointer and bounded scale of every surviving trace. It independently recomputes telemetry. Every hard failure is fatal to reward. For each regime a partial sum divided by its full sample count is a lower bound because errors are nonnegative. Early termination only occurs when the regime cannot pass or a result is missing. Other regimes still run. Incomplete sets receive no pooled credit. Logs distinguish lower bounds from measured full means.
 
-## Negative controls
+Each independent Docker job ran the installer, interface smoke and full test entry point. Containers used the assigned tag, automatic removal, two CPU quota, four thread variables set to two, 4 GiB memory, and disabled networking. The verifier pins one compute thread, monitors 3072 MiB peak worker RSS and has a 1480 second inner deadline inside the 1500 second task limit. The larger time budget accommodates 30 scored calls, replay and two boundary cases. The ordinary shared Python worker trust model applies. These checks do not constitute process isolation against malicious code.
 
-Each control starts in a clean container. The first two are rejected before quantitative grading. The bypass executes a separate inverse solver and leaves the original encoder unchanged. The decoupled solver repairs the full encoder and uses a global Gaussian conditional estimate with sensor reference correction, without using the backup in recovery. The strong solver takes that same conditional estimate, models the residual spectrum from all calibrated bands with an ADC floor, and fits the corrupted packet through the repaired network with a heavy-tailed loss, a Gaussian innovation penalty and 80-iteration strong-Wolfe L-BFGS. It preserves visible data and the reference constraint. The principal difference from the oracle is its stationary marginal approximation for the innovation covariance.
+| Candidate | Reward | Checks passed | Failed regimes | Seconds | Peak MiB |
+|---|---:|---:|---:|---:|---:|''']
+for n in names:
+    r=results[n]
+    report.append(f"| {n} | {rewards[n]:.1f} | {r['counts']['pass']}/{r['counts']['total']} | {r['families']['regimes']['fail']}/5 | {durations[n]:.2f} | {r['peak_rss_mib']:.1f} |")
+report.append(f"""
+The slowest oracle used {seconds:.2f} s. The inner deadline is {1480/seconds:.2f}× that runtime. Replay differences were zero on both cohorts. All 30 development metric vectors matched earlier independent executions exactly. The standalone control reproduced all the quality measurements but failed the identity hooks.
 
-| Control | Reward | Mean W / D / S / B / Z | Failed pooled axes or gate | Regimes failing ≥2 axes |
-|---|---:|---|---|---:|""")
-controls=['nop','standalone_bypass','decoupled_or_static','strong_competent_baseline']
-for control in controls:
-    result=load(control,'0.0')
-    if result is None:
-        add(f'| {control} | 0.0 | — | encoder mismatch | — |')
-        continue
-    rows,means,_,_=result
-    failed=[misses(row,caps(i)) for i,row in enumerate(rows)]
-    count=sum(len(x)>=2 for x in failed)
-    assert count>=4 and len(misses(means,avg))>=2
-    add(f'| {control} | 0.0 | {fmt(means)} | {misses(means,avg)} | {count} |')
-add("""
-| Regime | Strong W / D / S / B / Z | Exceeded ceilings |
-|---|---|---|""")
-for i,row in enumerate(rows):
-    add(f'| {i} | {fmt(row)} | {failed[i] or "none"} |')
-add("""
-The strong baseline spent 121.19 seconds in verification under load. It completed within the 600 s guard and failed on accuracy. The 120 s execution target applies to the oracle. The control results establish discrimination against these implementations only. A blind frontier-agent trial remains for independent review.
+## Controls
 
-To repeat from this private directory, run `./run build`, then `./accept dev.1 dev.2 unseen.1 unseen.2 nop standalone_bypass decoupled_or_static strong_competent_baseline`. The alternate harness changes only the fixture seed in a disposable verifier copy. Run `./scan` for the public hash list and `python3 make_report.py` for consistency assertions and the final report. Remove the dev tag after testing.""")
-(root/'A-REPORT.md').write_text('\n'.join(out)+'\n')
-status=dict(status='ready_for_b',task_id=root.name,subdomain=seed['subdomain'],stack=seed['stack'],gpu_required=False,repo_url=seed['repo_url'],commit_sha=seed['head_sha'],real_system_mechanisms=['masked 19-lead EEG reconstruction','multiscale temporal and anatomical convolution','regional and inter-window attention','time-varying dipole fields and common-average sensor noise','robust nonlinear telemetry inversion'],wrong_controls_failed=4,strong_baseline_failed_regimes=count)
-(root/'A-STATUS.json').write_text(json.dumps(status,indent=2)+'\n')
+- r0_winner uses the successful file-writing commands from the archived trajectory. See a-controls/r0_winner/README.md and proof.txt. Docker replay from the starter produces the installed modules byte for byte.
+- strong_competent_baseline uses the same timing inference, full-record conditioned source model, robust affine packet profiling and nonlinear optimization. It commits to the initial marginal acquisition gains before fitting missing activity. V exposes that decision.
+- decoupled_or_static uses timing evidence and a joint Gaussian gain/source estimate. It emits telemetry without nonlinear refinement of the waveform.
+- standalone_bypass uses the complete oracle on a fresh equivalent instrument. This isolates actual instance use.
+- nop leaves the shipped workspace untouched.
+
+| Regime | Winner V, first record | Winner V lower bound | V ceiling | Strong failed axes | Decoupled failed axes |
+|---|---:|---:|---:|---|---|""")
+for i,g in enumerate(regime_names):
+    v=results['r0_winner']['metrics'][f'{i}_{g}_0']['V']
+    low=records(results['r0_winner'])[i]['detail']['lower_bounds']['V']
+    failed=[' '.join(records(results[n])[i]['detail']['failed_axes']) for n in names[3:5]]
+    report.append(f'| {g} | {v:.5f} | {low:.5f} | {limits[i+1][1]:.5f} | {failed[0]} | {failed[1]} |')
+report.append('''
+## Calibration and holdout
+
+Initial development used cohort 167827. A preliminary check on 90611431 exposed instability in posterior alpha V and Z at five replicates. Those checks are calibration evidence only. The final design uses ten posterior-alpha replicates and five in each other regime, with equal regime weights. The final validation cohort 582021973 was run after freezing the revised contract. It changes source and sensor innovations, pointer trajectories, gain trajectories, packet drift, noise, and impulses while retaining nominal calibration and gap layouts. The limits describe these phantom families. Arbitrary new geometries or arbitrary seeds carry no guarantee.
+
+Each cell shows the error followed by the percentage margin, computed as 100 times one minus error divided by its limit. Decisions use full precision.
+''')
+for n in names[:2]:
+    report+=['### '+n.capitalize(),'','| Scope | W | V | D | S | B | Z |','|---|---:|---:|---:|---:|---:|---:|']
+    for g,ms in margins[n].items():
+        report.append('| '+g+' | '+' | '.join(f"{results[n]['metrics'][g][k]:.5f} ({ms[k]:.2f}%)" for k in axes)+' |')
+    report.append('')
+report.append('''## Reproduction and review
+
+The final evidence is in r1/final. Each job includes results.json, run.log and reward.txt. See its README.md for replay instructions. The independent audit compares all six axes against NumPy, checks off-grid pointer and scale rejection and checks every threshold at equality and just above. Hash manifests cover both task files and control sources. PUBLIC-HANDOFF.md lists the six public files. The only public check is an interface smoke. Earlier B and C reports belong to the archived version. Role B should start from the refreshed public set.
+''')
+(here/'A-REPORT.md').write_text('\n'.join(report))
+status=json.loads((here/'r0-history/A-STATUS.json').read_text())
+status.update(status='ready_for_b',round=1,wrong_controls_failed=5,strong_baseline_failed_regimes=results[names[3]]['families']['regimes']['fail'],
+              rewards=rewards,oracle_headroom_pct=margins,slowest_oracle_sec=seconds,minimum_runtime_factor=1480/seconds,
+              evidence='r1/final',dev_seed=167827,validation_seed=582021973)
+status['real_system_mechanisms']+=['two-bank memory alignment and hidden gain trajectories','joint source and archive calibration under feature pedestal drift','common-pointer trace preservation']
+(here/'A-STATUS.json').write_text(json.dumps(status,indent=2)+'\n')

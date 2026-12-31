@@ -214,6 +214,24 @@ def generate_recording(cfg: dict, seed: int):
             clean = np.einsum("ij,j->i", lead[s_b, c_idx, :], X[tau])
             y[t, c_idx] = clean + sigma[s_b] * rng.normal(size=16)
 
+    # Unreported front-end range and common-mode coupling. Reference pickup
+    # enters downstream of the programmable gain stage.
+    g = np.array([0.62, 1., 1.46])
+    ranges = rng.choice(g, size=(N//32,4), p=cfg.get("range_probs", [.3,.4,.3]))
+    ranges *= rng.uniform(.98,1.02,size=ranges.shape)
+    rho = cfg.get("rho", .72)
+    ref = rng.normal(size=(N,4))
+    for i in range(1,N):
+        ref[i] = rho*ref[i-1] + np.sqrt(1-rho*rho)*ref[i]
+    level = rng.uniform(3.,5.,size=(N//128,4))
+    level *= 1 + .65*(rng.random(level.shape)<cfg.get("motion", .4))
+    ref *= level.repeat(128,axis=0)
+    coupling = rng.uniform(-1,1,(4,16))*cfg.get("spread",.52)
+    coupling += 1. - coupling.mean(axis=1,keepdims=True)
+    y = y.reshape(N,4,16)
+    y = y*ranges.repeat(32,axis=0)[:,:,None] + ref[:,:,None]*coupling
+    y = y.reshape(N,64)
+
     p_loss = float(cfg["p_loss"])
     if p_loss > 0.0:
         drop = rng.random((N - 4, 64)) < p_loss
@@ -250,222 +268,34 @@ BASE_AR = [
 BASE_RMS = [1.02, 1.02, 1.00, 1.00, 0.98, 0.98, 1.08, 1.12, 1.50, 1.00]
 
 
+SEED_BASE = 810000
+REPEATS = 10
+DEFAULT = dict(
+    N=1536, h=.024, pi=[.4,.08,.09,.09,.09,.09,.08,.08],
+    sigma=[.66,.80,.70,.72,.74,.71,.70,.76], p_loss=.06,
+    ar_specs=BASE_AR, rms=BASE_RMS, attn_mod=.32, speech_mod=.25,
+    blink_burst=1.45, n_blinks=6, bridge_strength=.44,
+    montage_type="hadamard_mix",
+)
+
+
+def regime(family, name, **changes):
+    return dict(DEFAULT, family=family, name=name, **changes)
+
+
 SCORED_REGIMES = [
-    # Family 1: Nominal & lateral attention shift
-    dict(
-        family="F1_nominal_attention",
-        name="R01_nominal_balanced",
-        N=1024,
-        h=0.018,
-        pi=[0.39, 0.07, 0.09, 0.09, 0.09, 0.09, 0.09, 0.09],
-        sigma=[0.66, 0.80, 0.70, 0.72, 0.74, 0.71, 0.70, 0.76],
-        p_loss=0.03,
-        ar_specs=BASE_AR,
-        rms=BASE_RMS,
-        attn_mod=0.30,
-        speech_mod=0.22,
-        blink_burst=1.3,
-        bridge_strength=0.43,
-        montage_type="hadamard_mix",
-    ),
-    dict(
-        family="F1_nominal_attention",
-        name="R02_lateral_attention",
-        N=1024,
-        h=0.022,
-        pi=[0.38, 0.08, 0.09, 0.09, 0.09, 0.09, 0.09, 0.09],
-        sigma=[0.68, 0.82, 0.72, 0.74, 0.76, 0.73, 0.72, 0.78],
-        p_loss=0.05,
-        ar_specs=BASE_AR,
-        rms=BASE_RMS,
-        attn_mod=0.46,
-        attn_cycles=2.5,
-        speech_mod=0.34,
-        blink_burst=1.5,
-        bridge_strength=0.44,
-        montage_type="ortho",
-    ),
-    # Family 2: Heavy & asymmetric electrolyte bridging
-    dict(
-        family="F2_electrolyte_bridging",
-        name="R03_heavy_bridging",
-        N=1024,
-        h=0.016,
-        pi=[0.34, 0.06, 0.10, 0.10, 0.10, 0.10, 0.10, 0.10],
-        sigma=[0.65, 0.79, 0.69, 0.71, 0.73, 0.70, 0.69, 0.75],
-        p_loss=0.04,
-        ar_specs=BASE_AR,
-        rms=BASE_RMS,
-        attn_mod=0.28,
-        speech_mod=0.22,
-        blink_burst=1.3,
-        bridge_strength=0.46,
-        montage_type="hadamard_mix",
-    ),
-    dict(
-        family="F2_electrolyte_bridging",
-        name="R04_asym_bank_bridges",
-        N=1152,
-        h=0.020,
-        pi=[0.36, 0.07, 0.095, 0.095, 0.095, 0.095, 0.095, 0.095],
-        sigma=[0.67, 0.81, 0.71, 0.73, 0.75, 0.72, 0.71, 0.77],
-        p_loss=0.06,
-        ar_specs=BASE_AR,
-        rms=BASE_RMS,
-        attn_mod=0.34,
-        speech_mod=0.26,
-        blink_burst=1.5,
-        bridge_strength=0.44,
-        asymmetric_banks=True,
-        montage_type="corr",
-    ),
-    # Family 3: Fast non-stationary contact switching
-    dict(
-        family="F3_fast_contact_switching",
-        name="R05_fast_contact_chatter",
-        N=1024,
-        h=0.052,
-        pi=[0.39, 0.07, 0.09, 0.09, 0.09, 0.09, 0.09, 0.09],
-        sigma=[0.61, 0.75, 0.65, 0.67, 0.69, 0.66, 0.65, 0.71],
-        p_loss=0.03,
-        ar_specs=BASE_AR,
-        rms=BASE_RMS,
-        attn_mod=0.30,
-        speech_mod=0.22,
-        blink_burst=1.2,
-        bridge_strength=0.49,
-        montage_type="hadamard_mix",
-    ),
-    dict(
-        family="F3_fast_contact_switching",
-        name="R06_rapid_intermittent",
-        N=1024,
-        h=0.042,
-        pi=[0.38, 0.11, 0.085, 0.085, 0.085, 0.085, 0.085, 0.085],
-        sigma=[0.65, 0.80, 0.69, 0.71, 0.73, 0.70, 0.69, 0.75],
-        p_loss=0.06,
-        ar_specs=BASE_AR,
-        rms=BASE_RMS,
-        attn_mod=0.34,
-        speech_mod=0.26,
-        blink_burst=1.4,
-        bridge_strength=0.48,
-        montage_type="ortho",
-    ),
-    # Family 4: Severe ocular blink storms & line interference surges
-    dict(
-        family="F4_ocular_line_artifacts",
-        name="R07_blink_storm",
-        N=1152,
-        h=0.018,
-        pi=[0.39, 0.07, 0.09, 0.09, 0.09, 0.09, 0.09, 0.09],
-        sigma=[0.67, 0.81, 0.71, 0.73, 0.75, 0.72, 0.71, 0.77],
-        p_loss=0.04,
-        ar_specs=BASE_AR,
-        rms=[0.96, 0.96, 0.94, 0.94, 0.92, 0.92, 1.02, 1.05, 1.80, 1.05],
-        attn_mod=0.30,
-        speech_mod=0.24,
-        blink_burst=2.4,
-        n_blinks=6,
-        ocular_scale=1.45,
-        bridge_strength=0.44,
-        montage_type="hadamard_mix",
-    ),
-    dict(
-        family="F4_ocular_line_artifacts",
-        name="R08_line_ocular_surge",
-        N=1152,
-        h=0.025,
-        pi=[0.38, 0.08, 0.09, 0.09, 0.09, 0.09, 0.09, 0.09],
-        sigma=[0.68, 0.82, 0.72, 0.74, 0.76, 0.73, 0.72, 0.78],
-        p_loss=0.05,
-        ar_specs=BASE_AR,
-        rms=[0.96, 0.96, 0.94, 0.94, 0.92, 0.92, 1.02, 1.05, 1.65, 1.35],
-        attn_mod=0.28,
-        speech_mod=0.26,
-        blink_burst=2.0,
-        line_surge=1.8,
-        line_scale=1.20,
-        bridge_strength=0.44,
-        montage_type="corr",
-    ),
-    # Family 5: High packet loss & low-SNR attenuation
-    dict(
-        family="F5_dropout_low_snr",
-        name="R09_high_packet_loss",
-        N=1280,
-        h=0.015,
-        pi=[0.41, 0.07, 0.086, 0.086, 0.087, 0.087, 0.087, 0.087],
-        sigma=[0.65, 0.79, 0.69, 0.71, 0.73, 0.70, 0.69, 0.75],
-        p_loss=0.14,
-        ar_specs=BASE_AR,
-        rms=BASE_RMS,
-        attn_mod=0.30,
-        speech_mod=0.25,
-        blink_burst=1.4,
-        bridge_strength=0.44,
-        montage_type="hadamard_mix",
-    ),
-    dict(
-        family="F5_dropout_low_snr",
-        name="R10_low_snr_attenuated",
-        N=1152,
-        h=0.014,
-        pi=[0.39, 0.10, 0.085, 0.085, 0.085, 0.085, 0.085, 0.085],
-        sigma=[0.70, 0.85, 0.74, 0.76, 0.78, 0.75, 0.74, 0.80],
-        p_loss=0.08,
-        ar_specs=BASE_AR,
-        rms=BASE_RMS,
-        attn_mod=0.28,
-        speech_mod=0.22,
-        blink_burst=1.3,
-        bridge_strength=0.46,
-        montage_type="ortho",
-    ),
-    # Family 6: Broadband fast gamma & correlated montage
-    dict(
-        family="F6_broadband_montage",
-        name="R11_broadband_fast_gamma",
-        N=1152,
-        h=0.020,
-        pi=[0.39, 0.07, 0.09, 0.09, 0.09, 0.09, 0.09, 0.09],
-        sigma=[0.66, 0.80, 0.70, 0.72, 0.74, 0.71, 0.70, 0.76],
-        p_loss=0.05,
-        ar_specs=[
-            (10.0, 0.86),
-            (11.5, 0.86),
-            (5.6, 0.84),
-            (6.8, 0.84),
-            (2.5, 0.83),
-            (3.4, 0.83),
-            (23.0, 0.79),
-            (38.5, 0.77),
-            (2.0, 0.85),
-            (50.0, 0.94),
-        ],
-        rms=[0.95, 0.95, 0.93, 0.93, 0.91, 0.91, 1.08, 1.12, 1.50, 1.00],
-        attn_mod=0.36,
-        speech_mod=0.26,
-        blink_burst=1.4,
-        bridge_strength=0.44,
-        montage_type="hadamard_mix",
-    ),
-    dict(
-        family="F6_broadband_montage",
-        name="R12_correlated_montage",
-        N=1408,
-        h=0.018,
-        pi=[0.38, 0.08, 0.09, 0.09, 0.09, 0.09, 0.09, 0.09],
-        sigma=[0.67, 0.81, 0.71, 0.73, 0.75, 0.72, 0.71, 0.77],
-        p_loss=0.08,
-        ar_specs=BASE_AR,
-        rms=BASE_RMS,
-        attn_mod=0.36,
-        speech_mod=0.30,
-        blink_burst=1.5,
-        bridge_strength=0.44,
-        montage_type="corr",
-    ),
+    regime("F1_reference", "slow_motion", rho=.93, motion=.7, spread=.55),
+    regime("F2_gain", "low_range", rho=.55, range_probs=[.55,.30,.15],
+           attn_mod=.44, attn_cycles=3, montage_type="ortho"),
+    regime("F3_contact", "asymmetric_shunts", asymmetric_banks=True,
+           h=.027, bridge_strength=.455, range_probs=[.18,.30,.52]),
+    regime("F4_artifact", "blink_and_mains", blink_burst=2.15,
+           n_blinks=8, line_surge=1.65, montage_type="corr", rho=.42),
+    regime("F5_loss", "intermittent_link", p_loss=.135, h=.022,
+           sigma=[.63,.77,.67,.69,.71,.68,.67,.73], montage_type="ortho"),
+    regime("F6_spectrum", "broadband_pickup", rho=.14, motion=.65,
+           ar_specs=BASE_AR[:6]+[(23.,.79),(38.5,.77)]+BASE_AR[8:],
+           montage_type="corr", speech_mod=.32),
 ]
 
 
@@ -519,11 +349,11 @@ BOUNDARY_PROBES = [
 
 
 def build_scored_suite():
-    """Return list of (rec_id, regime_cfg, record, truth) for 12 regimes x 2 recordings."""
+    """Return list of (rec_id, regime_cfg, record, truth) for six regimes."""
     suite = []
     for r_idx, cfg in enumerate(SCORED_REGIMES):
-        for rep in range(2):
-            seed = 410000 + r_idx * 97 + rep * 13
+        for rep in range(REPEATS):
+            seed = SEED_BASE + r_idx * 97 + rep * 13
             rec, truth = generate_recording(cfg, seed)
             assert np.any(truth["states"] == 0) and np.any(truth["states"] != 0)
             rec_id = f"{r_idx:02d}_{cfg['name']}_rep{rep}"
@@ -534,6 +364,6 @@ def build_scored_suite():
 def build_boundary_probes():
     probes = []
     for idx, cfg in enumerate(BOUNDARY_PROBES):
-        rec, truth = generate_recording(cfg, seed=520000 + idx * 31)
+        rec, truth = generate_recording(cfg, seed=SEED_BASE+9000 + idx * 31)
         probes.append((cfg["name"], cfg, rec, truth))
     return probes

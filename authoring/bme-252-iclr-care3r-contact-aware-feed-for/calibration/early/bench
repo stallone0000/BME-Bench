@@ -1,0 +1,23 @@
+source vars
+export PYTHONPATH="$1:$E:$P"
+$py - "$2" "$3" <<'PY'
+import sys,time,numpy as np
+from phantom import scene,plane,MODES
+from prepare import reconstruct
+start=time.time()
+out=[]
+for m in range(len(MODES)):
+    scores=[]
+    for i in range(int(sys.argv[1])):
+        c,(g,n,a)=scene([int(sys.argv[2]),m,i],m)
+        pred=reconstruct(c)
+        z,h,k=plane(c,pred[:,:6])
+        p=pred[:,6:]
+        r=(z-p[:,0])*k
+        e=r-g
+        f=p-a
+        scores.append([np.sqrt(np.mean(e[g<=.5]**2)),np.sqrt(np.mean(e[g>.5]**2)),np.mean(abs(f[:,:3]-f[:,3:].mean(1,keepdims=True))),np.mean(np.degrees(np.arccos(np.clip((h*n).sum(1),-1,1)))),np.sqrt(np.mean(np.diff(e)**2)),r.min(),r.max()])
+    out.append(np.mean(scores,axis=0))
+    print(m,np.round(out[-1],5),flush=True)
+print(np.mean(out,axis=0),time.time()-start)
+PY

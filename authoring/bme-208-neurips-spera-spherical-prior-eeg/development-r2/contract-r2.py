@@ -1,0 +1,21 @@
+from pathlib import Path
+p=Path("environment/CONTRACT.md")
+s=p.read_text().replace("The entire verification has 600 seconds.", "Verification must finish within 580 seconds of verifier main entry, including generation and scoring. The outer timeout including startup is 600 seconds. Use one process.").replace("Use the supplied kernel response.", "Call the installed instance's forward method and use its response on each invocation.").replace("with a pure degree-eight coefficient vector.", "with pure degrees 1, 4, 7 and 8, mixed coefficients, non-unit nonzero direction vectors and a scale of −1 in place of the default +1. The scale probe checks both forward calls and the resulting sign reversal.").replace("freq, decay, gap and target","freq, decay, gap, mains, coupling, rails and target").replace("All motion, wiring, noise and calibration inputs are observed settings.", "The three possible wirings are observed settings. The active route is hidden.").replace("Baseline retention α,", "Nominal baseline retention α,").replace("Current signed incidence D |", """Signed incidence for route 0 |
+| reserve | 2 × M × C | Signed incidences for routes 1 and 2, in that order |
+| hint | 1 | int64 noisy route indicator in {0,1,2} |
+| coupling | 3 × C | Route-specific electrode maps for residual common-mode pickup |
+| mains | 1 | Line frequency, 50 or 60 Hz |
+| rails | M | Positive symmetric saturation limits in lead order |""")
+i=s.index("**Contact and burst.")
+j=s.index("* On renewal", i)
+s=s[:i]+"""**Pickup.** A single unobserved oscillator represents narrowband mains interference converted to differential voltage by electrode imbalance. It follows the same pair law as a rhythm, with frequency mains[0], decay 0.995 and unit scale. Its first component l is shared by all electrodes. The oscillator continues through route changes.
+
+**Route.** Every candidate incidence has one +1 and one −1 per row and forms a tree on M+1 used electrodes. Trees can change every gate and may use different physical sites. The controller selects one route q per gate. At gate zero q is uniform over {0,1,2}. Thereafter the probability of changing q is 0.52 if the previous gate had a faulty contact and 0.18 otherwise. On change the two alternatives are equally likely. Tree rewiring alone does not count as a route change. Conditional on q, hint[0] equals q with probability 0.60 and each alternative with probability 0.20, with fresh randomness each gate. The active D is leads[0] for q = 0 and reserve[q−1] otherwise. The actual baseline retention β is α, α^2.8 or α^0.36 for q = 0, 1 or 2 respectively.
+
+**Contact and burst.** Label e is a physical site used by D, or C for no fault. At gate zero or on a route change there is always a renewal. Otherwise if the previous label is C or still used by D, retain it with probability h. In all remaining cases renew.
+
+""" + s[j:]
+s=s.replace("drive[:,i,:] w + A_i","drive[:,i,:] w + coupling[q,:] l + A_i").replace("H_next = α H + (1−α) V","H_next = β H + (1−β) V").replace("motion innovations, contact","pickup innovations, motion innovations, route and hint draws, contact").replace("**Storage.** The first", """**Storage.** After adding noise, clip each Z[m,i] to [−rails[m], rails[m]]. An entry at a rail represents the entire tail beyond that limit. Clipping has no effect on H. The first""")
+s=s.replace("There are 128 independent recordings in mobile and 64 each in frontal, sparse and traction. In pooled scoring, all 320 recordings have equal weight.", """Each population has 32 independent recordings. Mobile stresses moving geometry, frontal emphasizes ocular pickup and anterior targets, sparse increases the number of absent electrodes and rewiring, and traction increases motion pickup. Population labels are withheld. In pooled scoring all 128 recordings have equal weight. Separate unscored calibration and boundary probes check hard requirements, including extreme dimensions, gaps, retention settings and two-token masks. Replay follows unrelated streams including a truncated recording.""")
+s=s.replace("Diagnostic arithmetic and score aggregation use float64.", "Feature extraction, spectral transforms and softmax use float32. Feature differences, KL, power scores, diagnostic arithmetic and aggregation use float64.")
+p.write_text(s)

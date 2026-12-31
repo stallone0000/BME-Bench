@@ -1,0 +1,16 @@
+set -eu
+source vars
+cd "$T"
+pattern='care3r|iclr|beilei|yiming|zhiwei|zhiqing|mingwu|huxin|guankun|changjing|liangjing|long bai|hongliang|github|gitlab|doi\b|arxiv|biorxiv|2612\.37408|zhousongtang|shiqilong|hongyisen|stallone|spark-7873|labdata|/data/shared|tuna|tsinghua|hf-mirror|aliyun|ESD-Contact|vggt|FoundationStereo|7cebd5bc|https?://'
+if rg --hidden -ni "$pattern" .; then exit 1; fi
+test -z "$(find . ! -type d ! -type f)"
+test -z "$(find . -type f ! -name '*.py' ! -name '*.md' ! -name '*.sh' ! -name 'Dockerfile' ! -name task.toml)"
+echo '# Public handoff'
+echo
+echo 'Paths are relative to the task directory. SHA-256 covers all public files, including the Docker context. The build copies only the Python files and the contract. One smoke fixture checks import, shape and finiteness.'
+echo
+echo 'Reviewed every file for attribution and identity leaks. No paper or repository identifiers, author names, URLs, private names, host or group identifiers, shared-storage paths or mirror addresses were found. There are no packed files, symlinks or binary payloads. Private source records and control programs remain outside the task.'
+echo
+echo '~~~text'
+find environment instruction.md task.toml -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum
+echo '~~~'

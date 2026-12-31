@@ -2,13 +2,10 @@
 set -eu
 cd "$(dirname "$0")"
 for job in "$@"; do
-    name=${job%%.*}
-    case "$name" in
-      dev) method=oracle; seed=dev;;
-      unseen) method=oracle; seed=78145093;;
-      *) method=$name; seed=dev;;
+    case "$job" in
+      dev*) method=oracle; seed=dev;;
+      validation*) method=oracle; seed=582021973;;
+      *) method=$job; seed=dev;;
     esac
-    echo "$job"
-    ./run bash /controls/eval "$method" "$seed" > "$job.log" 2>&1
-    tail -5 "$job.log"
+    ./run "$method" "final/$job" "$seed"
 done

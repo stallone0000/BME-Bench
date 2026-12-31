@@ -1,0 +1,16 @@
+set -eu
+until grep -q '^peak' runs/blind2.log; do sleep 2; done
+mkdir -p calibration/prior
+mv runs/{build,dev1,dev2,blind1,blind2,strong_competent_baseline}.log calibration/prior/
+bash dockercheck build > runs/build.log 2>&1
+(
+ for i in 1 2; do bash dockercheck oracle > runs/dev$i.log 2>&1; done
+) &
+dev=$!
+(
+ for i in 1 2; do bash dockercheck oracle "$PWD/blind" > runs/blind$i.log 2>&1; done
+) &
+blind=$!
+until grep -q '^peak' runs/nop.log; do sleep 2; done
+bash dockercheck strong_competent_baseline > runs/strong_competent_baseline.log 2>&1
+wait "$dev" "$blind"

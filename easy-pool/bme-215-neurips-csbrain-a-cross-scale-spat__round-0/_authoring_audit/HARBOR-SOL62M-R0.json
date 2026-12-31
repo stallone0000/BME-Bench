@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-215-neurips-csbrain-a-cross-scale-spat",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-31T06:05:35+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-215-neurips-csbrain--r0-a1-1798695875/bme-215-neurips-csbrain-a-cross__tmvAfxu",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 122,
+      "verifier_summary": ": 0.00937,\n      \"N\": 7,\n      \"K\": 14,\n      \"elapsed_sec\": 51.449\n    },\n    \"regime_9_bipolar_chain_knockout_noise\": {\n      \"W\": 0.103399,\n      \"D\": 0.552557,\n      \"S\": 0.026736,\n      \"B\": 0.144273,\n      \"Z\": 0.020258,\n      \"N\": 9,\n      \"K\": 18,\n      \"elapsed_sec\": 48.552\n    },\n    \"mean_10_regimes\": {\n      \"W\": 0.07917,\n      \"D\": 0.521169,\n      \"S\": 0.020317,\n      \"B\": 0.101863,\n      \"Z\": 0.014455\n    },\n    \"headroom_pct\": {\n      \"W\": 39.1,\n      \"D\": 21.75,\n      \"S\": 75.96,\n      \"B\": 29.26,\n      \"Z\": 71.09\n    }\n  },\n  \"runtime_sec\": 497.697,\n  \"peak_rss_mib\": 666.42\n}\n",
+      "command_executions": 80,
+      "reasoning_output_tokens": 9098,
+      "solve_postmortem": "Total completed items: 5 agent messages, 40 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the archive contract and recorder code, then implement the repair and check recovery quality on synthetic gaps.\n[msg 2] I’ve repaired the channel order, convolution axes, and temporal attention grouping. I’m now using the supplied source and sensor calibration to estimate the gaps, with a robust loss so isolated backup errors have less influence.\n[msg 3] The repaired encoder matched a direct temporal-attention reference at five recording lengths, including incomplete groups. Masked inputs also had exactly zero gradient. I’m checking the reconstruction metrics and CPU cost on synthetic recordings with synchronized gaps.\n[msg 4] On two synthetic recordings, fitting the backup improved all five contract metrics over the calibration-only estimate. I’m running a final check that visible samples stay exact, the restored signal stays bounded and centered, and the returned telemetry matches a fresh encoder call.\n[msg 5] Repaired the firmware indexing in [recorder.py](/workspace/recorder.py) and implemented CPU recovery in [recovery.py](/workspace/recovery.py). Recovery uses the calibrated source model and an outlier-resistant backup fit, preserves measured samples exactly, and recomputes telemetry from the bounded, average-referenced recording.\n\n`python3 smoke.py` passed. Local checks confirmed zero gradients at masked inputs, exact preservation of visible sampl\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; cat CONTRACT.md; cat recorder.py; cat smoke.py'\n  [exit=127] /bin/bash -lc \"python - <<'PY' p='recorder.py' s=open(p).read() a=s.index('        window_size = min(T, 5)') b=s.index('\\\\n        return self.dropout2(x)',a) s=s[:a]+'''        # \n  [exit=0] /bin/bash -lc \"OPENBLAS_NUM_THREADS=1 python3 - <<'PY' import torch,time from recorder import calibrated torch.set_num_threads(1) m=calibrated() for n in (2,7,15):  x=torch.randn(1\n  [exit=0] /bin/bash -lc \"cat > recovery.py <<'PY' \\\"\\\"\\\"Gaussian source conditioning and robust backup fitting for one recording.\\\"\\\"\\\"  import math  import torch   class RecordingPrior:    \n  [exit=0] /bin/bash -lc \"OMP_NUM_THREADS=1 python3 - <<'PY' import types, torch from recorder import calibrated torch.manual_seed(981) model=calibrated() oracle=calibrated() def time_ref(sel\n  [exit=127] /bin/bash -lc \"rg -n 'mask|sorted_indices|return out' recorder.py\"\n  [exit=0] /bin/bash -lc \"grep -nE 'mask|sorted_indices|return out' recorder.py; ls -a\"\n  [exit=0] /bin/bash -lc \"ps -eo pid,args | grep '[c]heck_recovery'; OMP_NUM_THREADS=1 python3 - <<'PY' import types, torch from recorder import calibrated torch.manual_seed(981) model=calibr\n  [exit=0] /bin/bash -lc 'kill 236'\n  [exit=143] /bin/bash -lc \"cat > /workspace/.check_recovery.py <<'PY' import sys,time import torch from recorder import calibrated, LABELS from recovery import RecordingPrior torch.set_num_thr\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import torch,os print(torch.get_num_threads(),os.cpu_count()) PY cat Dockerfile ls -la\"\n  [exit=0] /bin/bash -lc 'ps -p 267 -o etime,time,pcpu,rss,args; date -u'\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='recovery.py' s=open(p).read().replace('        visible = (~self.missing).squeeze(-1).T.float()\\\\n        gram = torch.einsum(\\\"nc,ci,cj->nij\\\", v\n  [exit=0] /bin/bash -lc \"ps -p 267 -o etime,time,pcpu,rss; OMP_NUM_THREADS=1 python3 - <<'PY' import time,tor",
+      "elapsed_sec": 1260.14,
+      "job_name": "bme-sol-bme-215-neurips-csbrain--r0-a1-1798695875",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

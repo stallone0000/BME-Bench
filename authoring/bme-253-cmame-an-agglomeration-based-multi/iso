@@ -1,0 +1,7 @@
+class Circular(Fit):
+    def kernels(self,p):
+        q,j=super().kernels(p)
+        j=j.reshape(len(p),self.k,6,-1)
+        j[:,:,3]+=j[:,:,4]
+        j[:,:,4:]=0.
+        return q,j.reshape(len(p),-1,len(self.xy))

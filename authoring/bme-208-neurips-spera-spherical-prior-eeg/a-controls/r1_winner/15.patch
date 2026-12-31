@@ -1,0 +1,31 @@
+*** Begin Patch
+*** Update File: eeg/recovery.py
+@@
+         weights = self.probability[:, labels]
+         retained = self._retained(weights, retention, clock_retention)
+-        renewed = (1 - retention * weights.sum()) * renewal / self.offsets
++        renewal_rates = np.ones(self.sites + 1)
++        renewal_rates[labels] = 1 - retention
++        renewed = (self.probability.sum(axis=0) @ renewal_rates) * renewal / self.offsets
+         prior = retained + renewed
+ 
++        # Work about the global endpoint mean to keep the second-moment update
++        # accurate even after a large, well-observed voltage excursion.
+         centered = self.means - self.end_mean
+         first_moment = self.probability[..., None] * centered
+-        mean = self._interact(first_moment, labels, renewal, retention,
++        mean = self._interact(first_moment, labels, renewal, renewal_rates, retention,
+                               clock_retention) / prior[..., None]
+         second_moment = (self.covariances + centered[..., :, None]
+                          * centered[..., None, :]) * self.probability[..., None, None]
+-        covariance = self._interact(second_moment, labels, renewal, retention,
++        covariance = self._interact(second_moment, labels, renewal, renewal_rates, retention,
+                                     clock_retention) / prior[..., None, None]
+@@
+-    def _interact(self, moment, labels, renewal, retention, clock_retention):
++    def _interact(self, moment, labels, renewal, renewal_rates, retention, clock_retention):
+         available = moment[:, labels]
+-        from_renewal = (moment.sum(axis=(0, 1)) - retention * available.sum(axis=(0, 1)))
+         renewal_shape = (-1,) + (1,) * (moment.ndim - 2)
++        from_renewal = (moment.sum(axis=0) * renewal_rates.reshape(renewal_shape)).sum(axis=0)
+*** End Patch

@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 a=$PWD
 idtask=${PWD##*/}
 t=$(realpath ../../tasks/$idtask)
-im=bmebench-a-$idtask:r1
+im=bmebench-a-$idtask:r2
 if [[ $1 == build ]]; then docker build --network=none -t "$im" "$t/environment"; exit; fi
 case "$1" in
 oracle) s="$t/solution";;
@@ -12,9 +12,9 @@ oracle) s="$t/solution";;
 esac
 testdir="$t/tests"
 label=${2:-dev}
-dir="$a/evidence/r1/${3:-$1-$label}"
+dir="$a/evidence/r2/${3:-$1-$label}"
 mkdir -p "$dir"
-name="sql-bme241-r1-$$"
+name="sql-bme241-r2-$$"
 tempdir=$(mktemp -d)
 cleanup() {
   if docker container inspect "$name" &>/dev/null; then docker container rm -f "$name" >/dev/null; fi
@@ -23,15 +23,15 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM HUP
 if [[ $label == previous ]]; then
-    testdir="$a/../../easy-pool/${idtask}__round-0/tests"
+    testdir="$a/../../easy-pool/${idtask}__round-1/tests"
 elif [[ $label == fresh ]]; then
-    cp "$testdir/"{test.sh,run_verifier.py} "$tempdir/"
-    sed -i "s/^BASE_ENTROPY_SEED = .*/BASE_ENTROPY_SEED = $(cat evidence/r1/fresh.seed)/" "$tempdir/run_verifier.py"
+    cp "$testdir/"{test.sh,verify_hidden.py} "$tempdir/"
+    sed -i "s/^MASTER_SEED = .*/MASTER_SEED = $(cat evidence/r2/fresh.seed)/" "$tempdir/verify_hidden.py"
     testdir="$tempdir"
 fi
-docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --network none --memory=3g -v "$testdir:/tests:ro" -v "$s:/solution:ro" -v "$dir:/logs/verifier" "$im" bash -ec '
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --network none --memory=4g -v "$testdir:/tests:ro" -v "$s:/solution:ro" -v "$dir:/logs/verifier" "$im" bash -ec '
  bash /solution/solve.sh
- if test -e /solution/method.py || test -e /solution/trajectory_fit.py; then python3 smoke.py; fi
- time bash /tests/test.sh
+ if test -e /solution/method.py || test -e /solution/recovery.py; then python3 smoke.py; fi
+ time timeout -k 5s 600s bash /tests/test.sh
  cat /logs/verifier/reward.txt
  cat /sys/fs/cgroup/memory.peak' 2>&1 | tee "$dir/run.log"
